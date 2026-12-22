@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Gastos">
+<meta name="theme-color" content="#0f766e">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Gastos</title>
+<style>
+  :root {
+    --bg: #f5f5f4; --card: #ffffff; --ink: #1c1917; --muted: #78716c; --line: #e7e5e4;
+    --brand: #0f766e; --brand-soft: #ccfbf1; --bad: #b91c1c; --bad-soft: #fee2e2; --ok: #15803d;
+    --on-brand: #ffffff; --radius: 14px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0c0a09; --card: #1c1917; --ink: #f5f5f4; --muted: #a8a29e; --line: #292524;
+      --brand: #2dd4bf; --brand-soft: #134e4a; --bad: #f87171; --bad-soft: #450a0a; --ok: #4ade80;
+      --on-brand: #042f2e;
+    }
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink);
+    font: 16px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  button, input, select { font: inherit; color: inherit; }
+  [hidden] { display: none !important; }
+
+  header { position: sticky; top: 0; z-index: 5; background: var(--bg);
+    padding: calc(env(safe-area-inset-top) + 10px) 16px 10px; border-bottom: 1px solid var(--line); }
+  .barra-sup { display: flex; align-items: center; gap: 10px; max-width: 560px; margin: 0 auto; }
+  header select { border: 1px solid var(--line); background: var(--card); border-radius: 10px; padding: 6px 8px; }
+  .saldo { flex: 1; text-align: right; line-height: 1.1; }
+  .saldo span { display: block; font-size: 12px; color: var(--muted); }
+  .saldo strong { font-size: 18px; font-variant-numeric: tabular-nums; }
+  .icon-btn { border: 0; background: transparent; font-size: 22px; padding: 4px 6px; color: var(--muted); }
+  .seg { display: flex; background: var(--line); border-radius: 10px; padding: 3px; gap: 3px; max-width: 560px; margin: 10px auto 0; }
+  .seg button { flex: 1; border: 0; background: transparent; border-radius: 8px; padding: 7px 0; font-size: 15px; font-weight: 500; color: var(--muted); }
+  .seg button[aria-pressed="true"] { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+
+  main { padding: 16px 16px 130px; max-width: 560px; margin: 0 auto; }
+  .card { background: var(--card); border-radius: var(--radius); padding: 16px; border: 1px solid var(--line); }
+  h2 { font-size: 20px; margin: 0 0 8px; }
+  h3 { font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 22px 4px 8px; }
+  p { margin: 0 0 12px; }
+  .muted { color: var(--muted); font-size: 14px; }
+  .field { display: block; margin: 12px 0; }
+  .field span { display: block; font-size: 13px; color: var(--muted); margin-bottom: 4px; }
+  .field input { width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); }
+  code { background: var(--bg); padding: 2px 6px; border-radius: 6px; word-break: break-all; font-size: 13px; }
+
+  .monto { display: flex; align-items: baseline; gap: 6px; background: var(--card); border: 1px solid var(--line);
+    border-radius: var(--radius); padding: 12px 16px; }
+  .monto span { font-size: 28px; color: var(--muted); }
+  .monto input { flex: 1; min-width: 0; border: 0; background: transparent; outline: none; font-size: 40px;
+    font-weight: 600; font-variant-numeric: tabular-nums; }
+  .monto-ayuda { font-size: 13px; color: var(--muted); min-height: 18px; margin: 6px 4px 0; }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 0 4px; }
+  .chip { border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 7px 13px; font-size: 15px; }
+  .chip[aria-pressed="true"] { background: var(--brand); border-color: var(--brand); color: var(--on-brand); }
+
+  .resumen-cat { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); margin: 12px 4px 6px; }
+  .lista { display: flex; flex-direction: column; gap: 8px; }
+  .item { display: block; width: 100%; text-align: left; background: var(--card); border: 1px solid var(--line);
+    border-radius: 12px; padding: 12px 14px; }
+  .item[aria-pressed="true"] { border-color: var(--brand); box-shadow: 0 0 0 2px var(--brand) inset; }
+  .item.nuevo { border-style: dashed; color: var(--muted); }
+  .item .fila { display: flex; justify-content: space-between; gap: 10px; }
+  .item .nombre { font-weight: 500; }
+  .item .cifras { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .barra { height: 4px; background: var(--line); border-radius: 2px; margin-top: 8px; overflow: hidden; }
+  .barra i { display: block; height: 100%; background: var(--brand); }
+  .barra i.pasado { background: var(--bad); }
+  .hormiga-reg { display: flex; justify-content: space-between; padding: 8px 4px; border-bottom: 1px solid var(--line); font-size: 15px; }
+  .hormiga-reg:last-child { border-bottom: 0; }
+  .hormiga-reg span:last-child { font-variant-numeric: tabular-nums; color: var(--muted); }
+
+  .kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
+  .kpi { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+  .kpi span { display: block; font-size: 12px; color: var(--muted); }
+  .kpi strong { font-size: 17px; font-variant-numeric: tabular-nums; }
+  .kpi.ancho { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: baseline; }
+  .neg { color: var(--bad); } .pos { color: var(--ok); }
+  .opciones { margin: 10px 0 0; }
+  .opciones .seg { margin: 0; }
+
+  footer { position: fixed; left: 0; right: 0; bottom: 0; padding: 12px 16px calc(env(safe-area-inset-bottom) + 12px);
+    background: linear-gradient(transparent, var(--bg) 30%); }
+  .btn { display: block; width: 100%; max-width: 560px; margin: 0 auto; border: 0; border-radius: var(--radius);
+    padding: 16px; font-size: 17px; font-weight: 600; background: var(--brand); color: var(--on-brand); }
+  .btn:disabled { opacity: .4; }
+  .btn.sec { background: var(--card); color: var(--ink); border: 1px solid var(--line); margin-top: 10px; }
+
+  .toast { position: fixed; left: 16px; right: 16px; bottom: calc(env(safe-area-inset-bottom) + 90px); z-index: 10;
+    max-width: 528px; margin: 0 auto; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 14px 16px; box-shadow: 0 8px 30px rgba(0,0,0,.15); white-space: pre-line; }
+  .toast.error { border-color: var(--bad); background: var(--bad-soft); }
+  .toast .acciones { display: flex; gap: 14px; justify-content: flex-end; margin-top: 8px; }
+  .toast button { border: 0; background: transparent; color: var(--brand); font-weight: 600; padding: 4px; }
+  .cargando { text-align: center; color: var(--muted); padding: 40px 0; }
+</style>
+</head>
+<body>
+<header>
+  <div class="barra-sup">
+    <select id="mes" aria-label="Mes" hidden></select>
+    <div class="saldo"><span>Saldo real del mes</span><strong id="saldo">—</strong></div>
+    <button class="icon-btn" id="btnAjustes" aria-label="Ajustes">⚙︎</button>
+  </div>
+  <div class="seg" id="modos" role="group" aria-label="Tipo de registro" hidden>
+    <button data-modo="gasto" aria-pressed="true">Gasto</button>
+    <button data-modo="ingreso" aria-pressed="false">Ingreso</button>
+  </div>
+</header>
+
+<main>
+  <div id="vistaCargando" class="cargando">Cargando…</div>
+
+  <section id="vistaConfig" class="card" hidden>
+    <h2>Configuración</h2>
+    <p class="muted">Solo se hace una vez. Los datos se guardan en este dispositivo.</p>
+    <label class="field"><span>ID de aplicación (cliente) de Azure</span>
+      <input id="cfgClient" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"></label>
+    <label class="field"><span>Ruta del archivo en tu OneDrive ({año} se cambia por el año actual)</span>
+      <input id="cfgRuta" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+    <p class="muted">URI de redirección que debes registrar en Azure (tipo “Aplicación de página única”):<br><code id="cfgRedirect"></code></p>
+    <button class="btn" id="cfgGuardar">Guardar</button>
+    <button class="btn sec" id="cfgSalir">Cerrar sesión de Microsoft</button>
+  </section>
+
+  <section id="vistaLogin" class="card" hidden>
+    <h2>Conectar con OneDrive</h2>
+    <p class="muted">Inicia sesión con tu cuenta personal de Microsoft para que la app pueda escribir en tu Excel de gastos.</p>
+    <button class="btn" id="btnLogin">Iniciar sesión con Microsoft</button>
+  </section>
+
+  <section id="vistaRegistro" hidden>
+    <label class="monto"><span>$</span><input id="monto" inputmode="decimal" placeholder="0" autocomplete="off" enterkeyhint="done" aria-label="Monto"></label>
+    <div class="monto-ayuda" id="montoAyuda"></div>
+    <div id="panel"></div>
+  </section>
+</main>
+
+<footer id="pie" hidden><button class="btn" id="guardar" disabled>Guardar</button></footer>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script>
+"use strict";
+/* ===================== Configuración ===================== */
+const RUTA_DEFECTO = "Finanzas/Seguimiento de Gastos y presupuestos/{año} - Gastos y Presupuestos.xlsx";
+const AUTH = "https://login.microsoftonline.com/consumers/oauth2/v2.0";
+const SCOPES = "Files.ReadWrite offline_access";
+const GRAPH = "https://graph.microsoft.com/v1.0";
+const RANGO = "A1:Z300";
+const MESES = ["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
+const DEMO = new URLSearchParams(location.search).has("demo");
+
+const $ = (id) => document.getElementById(id);
+const ls = {
+  get: (k) => localStorage.getItem("gastos." + k),
+  set: (k, v) => localStorage.setItem("gastos." + k, v),
+  del: (k) => localStorage.removeItem("gastos." + k),
+};
+const redirectUri = () => location.origin + location.pathname.replace(/index\.html$/, "");
+
+/* ===================== Utilidades ===================== */
+function norm(s) {
+  return String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+}
+function num(v) { if (typeof v === "number") return v; const n = Number(v); return v === "" || v == null || isNaN(n) ? 0 : n; }
+function pesos(n) {
+  const r = Math.round(n);
+  return (r < 0 ? "-$" : "$") + Math.abs(r).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+}
+function parseMonto(txt) {
+  let s = String(txt).replace(/[\s$]/g, "");
+  if (!s) return NaN;
+  if (s.includes(",")) s = s.replace(/\./g, "").replace(",", ".");
+  else if (/^\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, "");
+  const n = Number(s);
+  return isFinite(n) ? Math.round(n * 100) / 100 : NaN;
+}
+function esc(s) { return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]); }
+function colLetra(c) { let s = ""; c++; while (c > 0) { const m = (c - 1) % 26; s = String.fromCharCode(65 + m) + s; c = Math.floor((c - 1) / 26); } return s; }
+function celda(r, c) { return colLetra(c) + (r + 1); }
+function b64url(bytes) { return btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); }
+function mostrar(vista) {
+  for (const id of ["vistaCargando", "vistaConfig", "vistaLogin", "vistaRegistro"]) $(id).hidden = id !== vista;
+  const reg = vista === "vistaRegistro";
+  $("pie").hidden = !reg; $("mes").hidden = !reg; $("modos").hidden = !reg;
+}
+/** Cuerpo para SUMAR un monto a una celda, conservando el detalle como fórmula. */
+function cuerpoSuma(f, monto, nombre) {
+  if (typeof f === "string" && f.startsWith("=")) return { formulas: [[f + "+" + monto]] };
+  if (f === "" || f == null || Number(f) === 0) return { values: [[monto]] };
+  if (!isNaN(Number(f))) return { formulas: [["=" + f + "+" + monto]] };
+  throw new Error(`La celda de ${nombre} tiene un texto (${f}). No la toqué.`);
+}
+
+/* ===================== Autenticación (OAuth PKCE, sin librerías) ===================== */
+async function iniciarSesion() {
+  const verifier = b64url(crypto.getRandomValues(new Uint8Array(32)));
+  const challenge = b64url(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier))));
+  const state = b64url(crypto.getRandomValues(new Uint8Array(16)));
+  ls.set("pkce", JSON.stringify({ verifier, state }));
+  const p = new URLSearchParams({
+    client_id: ls.get("clientId"), response_type: "code", redirect_uri: redirectUri(), scope: SCOPES,
+    code_challenge: challenge, code_challenge_method: "S256", state, response_mode: "query",
+  });
+  location.href = AUTH + "/authorize?" + p;
+}
+async function pedirToken(params) {
+  const r = await fetch(AUTH + "/token", {
+    method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ client_id: ls.get("clientId"), scope: SCOPES, ...params }),
+  });
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.error_description || j.error || "Error al iniciar sesión");
+  ls.set("token", JSON.stringify({ access: j.access_token, refresh: j.refresh_token, exp: Date.now() + (j.expires_in - 120) * 1000 }));
+}
+async function procesarRetorno() {
+  const q = new URLSearchParams(location.search);
+  if (!q.has("code") && !q.has("error")) return;
+  history.replaceState(null, "", redirectUri());
+  if (q.has("error")) throw new Error(q.get("error_description") || q.get("error"));
+  const pk = JSON.parse(ls.get("pkce") || "{}");
+  ls.del("pkce");
+  if (!pk.state || pk.state !== q.get("state")) throw new Error("La respuesta de inicio de sesión no coincide. Inténtalo de nuevo.");
+  await pedirToken({ grant_type: "authorization_code", code: q.get("code"), redirect_uri: redirectUri(), code_verifier: pk.verifier });
+}
+async function token() {
+  const t = JSON.parse(ls.get("token") || "null");
+  if (!t) return null;
+  if (Date.now() < t.exp) return t.access;
+  if (!t.refresh) return null;
+  try { await pedirToken({ grant_type: "refresh_token", refresh_token: t.refresh }); }
+  catch { ls.del("token"); return null; }
+  return JSON.parse(ls.get("token")).access;
+}
+
+/* ===================== Microsoft Graph ===================== */
+class SinSesion extends Error {}
+async function graph(ruta, opciones = {}, intento = 0) {
+  const tk = await token();
+  if (!tk) throw new SinSesion();
+  const r = await fetch(GRAPH + ruta, {
+    ...opciones,
+    headers: { Authorization: "Bearer " + tk, "Content-Type": "application/json", ...(opciones.headers || {}) },
+  });
+  if (r.status === 401) { ls.del("token"); throw new SinSesion(); }
+  if ((r.status >= 500 || r.status === 429) && intento < 2) {
+    await new Promise((res) => setTimeout(res, 1500 * (intento + 1)));
+    return graph(ruta, opciones, intento + 1);
+  }
+  const j = r.status === 204 ? {} : await r.json().catch(() => ({}));
+  if (!r.ok) {
+    const msg = j.error?.message || ("Error " + r.status);
+    if (r.status === 404) throw new Error("No encontré el archivo o la hoja.\n" + msg);
+    throw new Error(msg);
+  }
+  return j;
+}
+
+const apiReal = {
+  async archivo(anio) {
+    const ruta = (ls.get("ruta") || RUTA_DEFECTO).replace("{año}", anio).replace(/^\/+/, "");
+    const enc = ruta.split("/").map(encodeURIComponent).join("/");
+    try {
+      return await graph("/me/drive/root:/" + enc + "?$select=id,name");
+    } catch (e) {
+      if (e instanceof SinSesion) throw e;
+      throw new Error("No encontré el archivo:\n" + ruta + "\nRevísalo en Ajustes (⚙︎).");
+    }
+  },
+  async hojas(itemId) {
+    const j = await graph(`/me/drive/items/${itemId}/workbook/worksheets?$select=id,name,position`);
+    return j.value.sort((a, b) => a.position - b.position);
+  },
+  async leer(itemId, hojaId) {
+    return graph(`/me/drive/items/${itemId}/workbook/worksheets/${encodeURIComponent(hojaId)}/range(address='${RANGO}')?$select=values,formulas`);
+  },
+  async escribir(itemId, hojaId, dir, cuerpo) {
+    return graph(`/me/drive/items/${itemId}/workbook/worksheets/${encodeURIComponent(hojaId)}/range(address='${dir}')`,
+      { method: "PATCH", body: JSON.stringify(cuerpo) });
+  },
+};
+
+/* ===================== Modo demo (sin Microsoft; plantilla con datos de ejemplo) ===================== */
+function crearDemo() {
+  const filas = 300, cols = 26;
+  const V = Array.from({ length: filas }, () => Array(cols).fill(""));
+  const F = Array.from({ length: filas }, () => Array(cols).fill(""));
+  const rc = (dir) => { const m = /^([A-Z]+)(\d+)$/.exec(dir); return [+m[2] - 1, m[1].charCodeAt(0) - 65]; };
+  const put = (dir, v) => { const [r, c] = rc(dir); V[r][c] = v; F[r][c] = v; };
+  // Ingresos y resumen (mismas posiciones que la plantilla)
+  put("B4", "Ingresos mensuales previstos"); put("B5", "Ingreso previsto total"); put("C5", 9000000);
+  put("B7", "Total de ingresos mensuales + salgo mes anterior");
+  put("E4", "Saldo previsto (ingresos previstos menos gastos)");
+  put("E6", "Saldo real (ingresos reales menos gastos)");
+  put("E8", "Diferencia (Real menos previsto)");
+  put("J4", "INGRESOS EXTRAS"); put("J5", "Turno extra"); put("L5", 400000);
+  put("N4", "SALDO MES ANTERIOR"); put("N5", 800000); put("O4", "Transferido desde ahorro");
+  put("B9", "Ingreso mensual actual"); put("B10", "Empresa A"); put("C10", 5000000); put("B11", "Empresa B"); put("C11", 3000000);
+  put("B12", "Total de ingresos mensuales + saldo mes anterior");
+  const bloque = (col, fila, titulo, items) => {
+    const L = String.fromCharCode(65 + col), P = String.fromCharCode(66 + col), R = String.fromCharCode(67 + col);
+    put(L + fila, titulo); put(L + (fila + 1), 0); put(P + (fila + 1), "Cantidad prevista\ncosto"); put(R + (fila + 1), "Real \ncosto");
+    items.forEach((it, i) => { put(L + (fila + 2 + i), it[0]); if (it[1] !== "") put(P + (fila + 2 + i), it[1]); if (it[2] !== "") put(R + (fila + 2 + i), it[2]); });
+    put(L + (fila + 2 + items.length), "Subtotal");
+  };
+  bloque(1, 14, "Alojamiento", [["Arriendo", 1800000, 1800000], ["Teléfono", 50000, 52000], ["Electricidad", 180000, ""], ["Gas", 20000, 18000], ["Agua", 90000, ""], ["Internet", 80000, 80000], ["Suministros", "", 45000], ["Limpieza", "", ""]]);
+  bloque(6, 14, "Entretenimiento", [["Cine", "", 30000], ["Música", 20000, 20000], ["Streaming", 40000, 40000], ["Conciertos", "", ""], ["Deportes", "", ""], ["Otros", "", ""]]);
+  bloque(1, 28, "Transporte", [["Revisión técnica", "", ""], ["Taxi o bus", 100000, 25000], ["Combustible", 400000, 180000], ["Lavado", "", ""], ["Vuelos", "", ""], ["Parqueadero", 50000, 12000]]);
+  bloque(6, 28, "Préstamos", [["Crédito banco", 500000, 500000], ["Tarjeta de crédito", 300000, ""], ["Crédito estudiantil", "", ""], ["Otros", "", ""]]);
+  bloque(1, 39, "Seguro", [["Seguridad social", 900000, 900000], ["Seguro carro", 200000, 200000], ["SOAT", "", ""]]);
+  bloque(6, 39, "Impuestos", [["Vehículo", "", ""], ["Predial", "", ""], ["Multas", "", ""]]);
+  bloque(1, 47, "Comida", [["Mercado", 800000, 450000], ["Comida fuera de casa", 300000, 340000], ["Domicilios", 100000, ""]]);
+  bloque(6, 47, "Ahorros o inversiones (sumar todos los meses)", [["Ahorro voluntario", 1000000, 1000000], ["Inversión", "", ""]]);
+  bloque(1, 54, "Mascotas", [["Comida", 150000, 80000], ["Veterinario", "", ""], ["Juguetes", "", ""], ["Otros", "", ""]]);
+  bloque(6, 54, "Regalos y donaciones", [["Regalos", 200000, 120000], ["Donaciones", "", ""]]);
+  bloque(1, 63, "Cuidado personal", [["Peluquería", 40000, ""], ["Ropa y zapatos", 200000, 150000], ["Gimnasio", 100000, 100000], ["Médico", "", ""]]);
+  bloque(6, 63, "Legal", [["Abogado", "", ""], ["Notaría", "", ""]]);
+  bloque(1, 80, "Gastor Hormiga/Imprevistos", [["Café", "", 6000], ["Parqueadero centro", "", 5000], ...Array(15).fill(["", "", ""])]);
+  const recalcular = () => {
+    for (let r = 0; r < filas; r++) for (let c = 0; c < cols; c++) {
+      const f = F[r][c];
+      if (typeof f === "string" && f.startsWith("=")) V[r][c] = f.slice(1).split("+").reduce((a, x) => a + Number(x), 0);
+    }
+    let prev = 0, real = 0;
+    for (const c of [1, 6]) for (let r = 15; r < filas; r++) {
+      if (norm(V[r][c]) === "subtotal") continue;
+      if (typeof V[r][c + 1] === "number") prev += V[r][c + 1];
+      if (typeof V[r][c + 2] === "number") real += V[r][c + 2];
+    }
+    const [n] = [(d) => num(V[rc(d)[0]][rc(d)[1]])];
+    const totPrev = n("C5") + n("C6");
+    const totReal = n("C10") + n("C11") + ["L5", "L6", "L7", "L8", "L9", "N5", "O5"].reduce((a, d) => a + n(d), 0);
+    V[6][2] = totPrev; V[11][2] = totReal;
+    V[3][7] = totPrev - prev; V[5][7] = totReal - real; V[7][7] = V[5][7] - V[3][7];
+  };
+  recalcular();
+  const copia = (m) => m.map((f) => f.slice());
+  return {
+    async archivo() { return { id: "demo", name: "Demo.xlsx" }; },
+    async hojas() {
+      const d = new Date(), nom = ["Enero","Feb","Marzo","Abril","Mayo","Junio","Julio","Agosto","Sept","Oct","Nov","Dic"];
+      return [{ id: "h1", name: nom[d.getMonth()] + d.getFullYear(), position: 0 }];
+    },
+    async leer() { await new Promise((r) => setTimeout(r, 150)); return { values: copia(V), formulas: copia(F) }; },
+    async escribir(_i, _h, dir, cuerpo) {
+      const [r, c] = rc(dir);
+      const v = (cuerpo.formulas || cuerpo.values)[0][0];
+      F[r][c] = v; V[r][c] = typeof v === "string" && v.startsWith("=") ? 0 : v; recalcular(); return {};
+    },
+  };
+}
+const api = DEMO ? crearDemo() : apiReal;
+
+/* ===================== Lectura de la hoja ===================== */
+function analizarGastos(values, formulas) {
+  const cats = [];
+  for (let r = 0; r < values.length; r++) {
+    for (let c = 0; c < values[r].length; c++) {
+      const v = values[r][c];
+      if (typeof v !== "string") continue;
+      const n = norm(v);
+      if (!(n.startsWith("real") && n.includes("costo") && c >= 2 && r >= 1)) continue;
+      const labelCol = c - 2, prevCol = c - 1, realCol = c;
+      const titulo = String(values[r - 1][labelCol] ?? "").trim();
+      if (!titulo) continue;
+      const items = []; let subtotal = null;
+      for (let rr = r + 1; rr < values.length && rr < r + 80; rr++) {
+        const lab = String(values[rr][labelCol] ?? "").trim();
+        if (norm(lab).startsWith("subtotal")) { subtotal = rr; break; }
+        items.push({ row: rr, label: lab, prev: num(values[rr][prevCol]), real: num(values[rr][realCol]),
+          raw: values[rr][realCol], formula: formulas[rr][realCol] });
+      }
+      if (subtotal === null) continue;
+      const nt = norm(titulo);
+      const hormiga = nt.includes("hormiga");
+      const nombre = hormiga ? "Gastos hormiga" : nt.startsWith("ahorros o inversiones") ? "Ahorros" : titulo;
+      cats.push({ titulo, nombre, hormiga, labelCol, prevCol, realCol, headerRow: r, items,
+        prev: items.reduce((a, i) => a + i.prev, 0), real: items.reduce((a, i) => a + i.real, 0) });
+    }
+  }
+  // Orden: Gastos hormiga primero, luego como aparecen en la hoja (por columna izquierda/derecha y fila)
+  cats.sort((a, b) => (b.hormiga - a.hormiga) || (a.headerRow - b.headerRow) || (a.labelCol - b.labelCol));
+  return cats;
+}
+
+function analizarIngresos(V, F) {
+  const ing = { previsto: [], sueldos: [], extras: [], otros: [], totPrev: null, totReal: null, saldoPrev: null, saldoReal: null, dif: null };
+  const R = Math.min(V.length, 14);
+  const numDer = (r, c) => { for (let k = c + 1; k < V[r].length; k++) if (typeof V[r][k] === "number") return V[r][k]; return null; };
+  const item = (grupo, r, lc, vc, label) => ({ grupo, key: r + ":" + vc, row: r, labelCol: lc, valCol: vc, label,
+    value: num(V[r][vc]), formula: F[r][vc] });
+  const bloque = (r, c, grupo, totKey) => {
+    for (let rr = r + 1; rr < R; rr++) {
+      const lab = String(V[rr][c] ?? "").trim();
+      if (norm(lab).startsWith("total")) { ing[totKey] = num(V[rr][c + 1]); break; }
+      ing[grupo].push(item(grupo, rr, c, c + 1, lab));
+    }
+  };
+  for (let r = 0; r < R; r++) for (let c = 0; c < V[r].length; c++) {
+    if (typeof V[r][c] !== "string") continue;
+    const n = norm(V[r][c]);
+    if (n.startsWith("ingresos mensuales previstos")) bloque(r, c, "previsto", "totPrev");
+    else if (n.startsWith("ingreso mensual actual")) bloque(r, c, "sueldos", "totReal");
+    else if (n.startsWith("ingresos extras")) {
+      for (let rr = r + 1; rr <= r + 5 && rr < R; rr++) {
+        const lab = String(V[rr][c] ?? "").trim();
+        if (norm(lab).startsWith("total")) break;
+        ing.extras.push(item("extras", rr, c, c + 2, lab));
+      }
+    }
+    else if (n.startsWith("saldo mes anterior") && r + 1 < R) ing.otros.push(item("otros", r + 1, -1, c, "Saldo mes anterior"));
+    else if (n.startsWith("transferido desde ahorro") && r + 1 < R) ing.otros.push(item("otros", r + 1, -1, c, "Transferido desde ahorro"));
+    else if (n.startsWith("saldo previsto")) ing.saldoPrev = numDer(r, c);
+    else if (n.startsWith("saldo real")) ing.saldoReal = numDer(r, c);
+    else if (n.startsWith("diferencia (real")) ing.dif = numDer(r, c);
+  }
+  return ing;
+}
+const GRUPOS = {
+  previsto: { titulo: "Ingresos presupuestados", nuevo: "+ Nuevo ingreso presupuestado", op: "reemplazar" },
+  sueldos: { titulo: "Recibido · sueldos", nuevo: "+ Nueva fuente de ingreso", op: "sumar" },
+  extras: { titulo: "Recibido · ingresos extras", nuevo: "+ Nuevo ingreso extra", op: "sumar" },
+  otros: { titulo: "Otros", nuevo: null, op: "reemplazar" },
+};
+const todosIngresos = () => ["previsto", "sueldos", "extras", "otros"].flatMap((g) => st.ing[g]);
+
+/* ===================== Estado y pantalla ===================== */
+const st = { itemId: null, hojas: [], hojaId: null, modo: "gasto", cats: [], ing: null, catIdx: 0, sel: null,
+  selIng: null, op: "sumar", deshacer: null, ocupado: false };
+
+async function cargarHoja() {
+  const g = await api.leer(st.itemId, st.hojaId);
+  st.cats = analizarGastos(g.values, g.formulas);
+  st.ing = analizarIngresos(g.values, g.formulas);
+  if (!st.cats.length) throw new Error("No encontré tablas de presupuesto en esta hoja.");
+  if (st.catIdx >= st.cats.length) st.catIdx = 0;
+}
+
+function hojaDelMes(hojas) {
+  const d = new Date(), pref = MESES[d.getMonth()], anio = String(d.getFullYear());
+  return hojas.find((h) => { const n = norm(h.name); return n.startsWith(pref) && n.endsWith(anio); });
+}
+
+function pintar() {
+  const s = st.ing?.saldoReal;
+  $("saldo").textContent = s == null ? "—" : pesos(s);
+  $("saldo").className = s != null && s < 0 ? "neg" : "";
+  $("mes").innerHTML = st.hojas.map((h) => `<option value="${esc(h.id)}"${h.id === st.hojaId ? " selected" : ""}>${esc(h.name.trim())}</option>`).join("");
+  for (const b of $("modos").querySelectorAll("button")) b.setAttribute("aria-pressed", b.dataset.modo === st.modo);
+  $("panel").innerHTML = st.modo === "gasto" ? htmlGastos() : htmlIngresos();
+  actualizarBoton();
+}
+
+function htmlGastos() {
+  const cat = st.cats[st.catIdx];
+  let html = `<div class="chips" role="group" aria-label="Categoría">` +
+    st.cats.map((c, i) => `<button class="chip" data-cat="${i}" aria-pressed="${i === st.catIdx}">${esc(c.nombre)}</button>`).join("") + `</div>`;
+  if (cat.hormiga) {
+    const hechos = cat.items.filter((i) => i.label || i.real);
+    const libres = cat.items.length - hechos.length;
+    html += `<label class="field"><span>¿En qué fue?</span><input id="concepto" placeholder="Ej.: Café, propina, parqueadero…" autocomplete="off" enterkeyhint="done"></label>`;
+    html += `<div class="resumen-cat"><span>Este mes: ${pesos(cat.real)}</span><span>${libres} filas libres</span></div>`;
+    html += `<div class="card" style="padding:4px 12px">` + (hechos.length ? hechos.slice().reverse().map((i) =>
+      `<div class="hormiga-reg"><span>${esc(i.label || "—")}</span><span>${pesos(i.real)}</span></div>`).join("") :
+      `<p class="muted" style="margin:10px 0">Aún no hay gastos hormiga este mes.</p>`) + `</div>`;
+  } else {
+    const items = cat.items.filter((i) => i.label && i.label !== "0");
+    html += `<div class="resumen-cat"><span>Real ${pesos(cat.real)}</span><span>${cat.prev ? "Previsto " + pesos(cat.prev) : ""}</span></div>`;
+    html += `<div class="lista">` + (items.length ? items.map((i) => {
+      const pct = i.prev > 0 ? Math.min(100, (i.real / i.prev) * 100) : 0;
+      const sel = st.sel && st.sel.row === i.row && st.sel.headerRow === cat.headerRow;
+      return `<button class="item" data-row="${i.row}" aria-pressed="${!!sel}">
+        <div class="fila"><span class="nombre">${esc(i.label)}</span>
+        <span class="cifras">${pesos(i.real)}${i.prev ? " / " + pesos(i.prev) : ""}</span></div>
+        ${i.prev > 0 ? `<div class="barra"><i class="${i.real > i.prev ? "pasado" : ""}" style="width:${pct}%"></i></div>` : ""}
+      </button>`;
+    }).join("") : `<p class="muted">Esta categoría no tiene conceptos en Excel.</p>`) + `</div>`;
+  }
+  return html;
+}
+
+function htmlIngresos() {
+  const g = st.ing;
+  const k = (t, v, cls = "") => `<div class="kpi ${cls}"><span>${t}</span><strong class="${v != null && v < 0 ? "neg" : ""}">${v == null ? "—" : pesos(v)}</strong></div>`;
+  let html = `<div class="kpis">${k("Ingresos presupuestados", g.totPrev)}${k("Ingresos recibidos", g.totReal)}
+    ${k("Saldo previsto", g.saldoPrev)}${k("Saldo real", g.saldoReal)}
+    <div class="kpi ancho"><span>Diferencia (real − previsto)</span><strong class="${g.dif < 0 ? "neg" : "pos"}">${g.dif == null ? "—" : pesos(g.dif)}</strong></div></div>`;
+  for (const grupo of ["previsto", "sueldos", "extras", "otros"]) {
+    const lista = g[grupo];
+    if (!lista.length) continue;
+    const llenos = lista.filter((i) => i.label);
+    const libre = lista.find((i) => !i.label && !i.value);
+    html += `<h3>${GRUPOS[grupo].titulo}</h3><div class="lista">`;
+    for (const i of llenos) {
+      const sel = st.selIng === i.key;
+      html += `<button class="item" data-ing="${i.key}" aria-pressed="${sel}"><div class="fila"><span class="nombre">${esc(i.label)}</span>
+        <span class="cifras">${pesos(i.value)}</span></div></button>`;
+      if (sel) html += htmlOpciones(i);
+    }
+    if (libre && GRUPOS[grupo].nuevo) {
+      const sel = st.selIng === libre.key;
+      html += `<button class="item nuevo" data-ing="${libre.key}" aria-pressed="${sel}">${GRUPOS[grupo].nuevo}</button>`;
+      if (sel) html += htmlOpciones(libre);
+    }
+    html += `</div>`;
+  }
+  return html;
+}
+function htmlOpciones(i) {
+  let h = `<div class="opciones">`;
+  if (!i.label) h += `<label class="field" style="margin-top:0"><span>Nombre</span><input id="nombreIng" placeholder="Ej.: Prima, turno extra, venta…" autocomplete="off" enterkeyhint="done"></label>`;
+  h += `<div class="seg" role="group" aria-label="Cómo guardar">
+    <button data-op="sumar" aria-pressed="${st.op === "sumar"}">Sumar a lo que hay</button>
+    <button data-op="reemplazar" aria-pressed="${st.op === "reemplazar"}">Reemplazar valor</button></div></div>`;
+  return h;
+}
+
+function destinoActual() {
+  if (st.modo === "gasto") {
+    const cat = st.cats[st.catIdx];
+    if (cat?.hormiga) return $("concepto")?.value.trim() || "gasto hormiga";
+    if (st.sel && cat && st.sel.headerRow === cat.headerRow) return st.sel.label;
+    return null;
+  }
+  const it = st.selIng && todosIngresos().find((i) => i.key === st.selIng);
+  if (!it) return null;
+  return it.label || $("nombreIng")?.value.trim() || null;
+}
+
+function actualizarBoton() {
+  const m = parseMonto($("monto").value);
+  $("montoAyuda").textContent = $("monto").value && isFinite(m) ? pesos(m) : "";
+  const destino = destinoActual();
+  const ok = isFinite(m) && m > 0 && destino && !st.ocupado;
+  const b = $("guardar");
+  b.disabled = !ok;
+  if (st.ocupado) b.textContent = "Guardando…";
+  else if (!(isFinite(m) && m > 0)) b.textContent = "Escribe el monto";
+  else if (!destino) b.textContent = st.modo === "gasto" ? "Elige un concepto" : st.selIng ? "Escribe el nombre" : "Elige un ingreso";
+  else if (st.modo === "ingreso") b.textContent = st.op === "sumar" ? `Sumar ${pesos(m)} a ${destino}` : `Poner ${pesos(m)} en ${destino}`;
+  else b.textContent = `Guardar ${pesos(m)} en ${destino}`;
+}
+
+let toastTimer;
+function aviso(texto, { error = false, deshacer = false } = {}) {
+  const t = $("toast");
+  t.className = "toast" + (error ? " error" : "");
+  t.innerHTML = esc(texto) + `<div class="acciones">${deshacer ? `<button id="tDeshacer">Deshacer</button>` : ""}<button id="tCerrar">OK</button></div>`;
+  t.hidden = false;
+  clearTimeout(toastTimer);
+  if (!error) toastTimer = setTimeout(() => (t.hidden = true), deshacer ? 9000 : 4000);
+  $("tCerrar").onclick = () => (t.hidden = true);
+  if (deshacer) $("tDeshacer").onclick = () => { t.hidden = true; deshacerUltimo(); };
+}
+
+/* ===================== Guardar / deshacer ===================== */
+async function guardar() {
+  const monto = parseMonto($("monto").value);
+  if (!(monto > 0)) return;
+  const accion = st.modo === "gasto" ? guardarGasto : guardarIngreso;
+  st.ocupado = true; actualizarBoton();
+  try {
+    const { msg, cambios } = await accion(monto);
+    st.deshacer = { hojaId: st.hojaId, cambios, texto: msg.split("\n")[0].replace("✅ ", "") };
+    await cargarHoja();
+    $("monto").value = "";
+    st.sel = null; st.selIng = null;
+    pintar();
+    aviso(msg, { deshacer: true });
+  } catch (e) {
+    manejarError(e);
+  } finally {
+    st.ocupado = false; actualizarBoton();
+  }
+}
+
+async function guardarGasto(monto) {
+  const cat0 = st.cats[st.catIdx];
+  const concepto = cat0.hormiga ? ($("concepto")?.value.trim() || "Sin concepto") : null;
+  const sel = st.sel;
+  await cargarHoja(); // releer por si el Excel cambió
+  const cat = st.cats.find((c) => c.headerRow === cat0.headerRow && c.titulo === cat0.titulo);
+  if (!cat) throw new Error("El Excel cambió. Vuelve a elegir la categoría.");
+  if (cat.hormiga) {
+    const libre = cat.items.find((i) => !i.label && (i.raw === "" || i.raw === 0 || i.raw == null));
+    if (!libre) throw new Error("La tabla de gastos hormiga está llena. Agrega filas en Excel.");
+    const dL = celda(libre.row, cat.labelCol), dR = celda(libre.row, cat.realCol);
+    await api.escribir(st.itemId, st.hojaId, dL, { values: [[concepto]] });
+    await api.escribir(st.itemId, st.hojaId, dR, { values: [[monto]] });
+    return { msg: `✅ ${pesos(monto)} → ${concepto} (gasto hormiga)`, cambios: [{ dir: dR, antes: "" }, { dir: dL, antes: "" }] };
+  }
+  const it = cat.items.find((i) => sel && i.row === sel.row && i.label === sel.label);
+  if (!it) throw new Error("El Excel cambió. Vuelve a elegir el concepto.");
+  const d = celda(it.row, cat.realCol);
+  await api.escribir(st.itemId, st.hojaId, d, cuerpoSuma(it.formula, monto, it.label));
+  const real = it.real + monto;
+  let msg = `✅ ${pesos(monto)} → ${cat.nombre} › ${it.label}\nReal: ${pesos(real)}`;
+  if (it.prev > 0) msg += real <= it.prev ? ` de ${pesos(it.prev)} (te quedan ${pesos(it.prev - real)})` : ` de ${pesos(it.prev)} ⚠️ te pasaste ${pesos(real - it.prev)}`;
+  return { msg, cambios: [{ dir: d, antes: it.formula ?? "" }] };
+}
+
+async function guardarIngreso(monto) {
+  const key = st.selIng, op = st.op;
+  const it0 = todosIngresos().find((i) => i.key === key);
+  const nombreNuevo = it0 && !it0.label ? ($("nombreIng")?.value.trim() || "") : "";
+  await cargarHoja();
+  const it = todosIngresos().find((i) => i.key === key);
+  if (!it || !it0 || it.label !== it0.label) throw new Error("El Excel cambió. Vuelve a elegir el ingreso.");
+  const cambios = [];
+  let nombre = it.label;
+  if (!it.label && it.labelCol >= 0) {
+    if (!nombreNuevo) throw new Error("Escribe un nombre para el ingreso nuevo.");
+    const dL = celda(it.row, it.labelCol);
+    await api.escribir(st.itemId, st.hojaId, dL, { values: [[nombreNuevo]] });
+    cambios.push({ dir: dL, antes: "" });
+    nombre = nombreNuevo;
+  }
+  const d = celda(it.row, it.valCol);
+  const cuerpo = op === "sumar" ? cuerpoSuma(it.formula, monto, nombre) : { values: [[monto]] };
+  await api.escribir(st.itemId, st.hojaId, d, cuerpo);
+  cambios.push({ dir: d, antes: it.formula ?? "" });
+  const nuevo = op === "sumar" ? it.value + monto : monto;
+  const msg = (op === "sumar" ? `✅ +${pesos(monto)} → ${nombre}` : `✅ ${nombre} = ${pesos(monto)}`) +
+    `\n${GRUPOS[it.grupo].titulo}: ${nombre} queda en ${pesos(nuevo)}`;
+  return { msg, cambios };
+}
+
+async function deshacerUltimo() {
+  const d = st.deshacer;
+  if (!d) return;
+  st.deshacer = null;
+  try {
+    for (const c of d.cambios) {
+      const cuerpo = typeof c.antes === "string" && c.antes.startsWith("=") ? { formulas: [[c.antes]] } : { values: [[c.antes]] };
+      await api.escribir(st.itemId, d.hojaId, c.dir, cuerpo);
+    }
+    if (d.hojaId === st.hojaId) { await cargarHoja(); pintar(); }
+    aviso("↩︎ Deshecho: " + d.texto);
+  } catch (e) { manejarError(e); }
+}
+
+function manejarError(e) {
+  if (e instanceof SinSesion) { mostrar("vistaLogin"); return; }
+  console.error(e);
+  aviso("❌ " + (e.message || e), { error: true });
+}
+
+/* ===================== Arranque ===================== */
+async function abrir() {
+  mostrar("vistaCargando");
+  const arch = await api.archivo(new Date().getFullYear());
+  st.itemId = arch.id;
+  st.hojas = await api.hojas(st.itemId);
+  const h = hojaDelMes(st.hojas) || st.hojas[st.hojas.length - 1];
+  st.hojaId = h.id;
+  await cargarHoja();
+  mostrar("vistaRegistro");
+  pintar();
+}
+
+function abrirAjustes() {
+  $("cfgClient").value = ls.get("clientId") || "";
+  $("cfgRuta").value = ls.get("ruta") || RUTA_DEFECTO;
+  $("cfgRedirect").textContent = redirectUri();
+  mostrar("vistaConfig");
+}
+
+async function inicio() {
+  try {
+    if (DEMO) { await abrir(); aviso("Modo demo: datos de ejemplo, no se conecta a tu OneDrive."); return; }
+    if (!ls.get("clientId")) { abrirAjustes(); return; }
+    await procesarRetorno();
+    if (!(await token())) { mostrar("vistaLogin"); return; }
+    await abrir();
+  } catch (e) {
+    mostrar("vistaLogin");
+    if (!(e instanceof SinSesion)) aviso("❌ " + (e.message || e), { error: true });
+  }
+}
+
+/* Eventos */
+$("monto").addEventListener("input", actualizarBoton);
+$("modos").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-modo]"); if (!b) return;
+  st.modo = b.dataset.modo; st.sel = null; st.selIng = null; pintar();
+});
+$("panel").addEventListener("click", (e) => {
+  const chip = e.target.closest("[data-cat]");
+  if (chip) { st.catIdx = +chip.dataset.cat; st.sel = null; pintar(); return; }
+  const item = e.target.closest(".item[data-row]");
+  if (item) {
+    const cat = st.cats[st.catIdx]; const it = cat.items.find((i) => i.row === +item.dataset.row);
+    st.sel = { row: it.row, label: it.label, headerRow: cat.headerRow }; pintar(); return;
+  }
+  const ing = e.target.closest(".item[data-ing]");
+  if (ing) {
+    const it = todosIngresos().find((i) => i.key === ing.dataset.ing);
+    st.selIng = st.selIng === it.key ? null : it.key;
+    st.op = GRUPOS[it.grupo].op;
+    pintar();
+    $("nombreIng")?.focus();
+    return;
+  }
+  const op = e.target.closest("[data-op]");
+  if (op) {
+    st.op = op.dataset.op;
+    for (const b of op.parentElement.querySelectorAll("[data-op]")) b.setAttribute("aria-pressed", b === op);
+    actualizarBoton();
+  }
+});
+$("panel").addEventListener("input", actualizarBoton);
+$("guardar").addEventListener("click", guardar);
+$("mes").addEventListener("change", async (e) => {
+  st.hojaId = e.target.value; st.sel = null; st.selIng = null; st.catIdx = 0;
+  try { await cargarHoja(); pintar(); } catch (err) { manejarError(err); }
+});
+$("btnLogin").addEventListener("click", () => iniciarSesion().catch(manejarError));
+$("btnAjustes").addEventListener("click", abrirAjustes);
+$("cfgGuardar").addEventListener("click", () => {
+  const id = $("cfgClient").value.trim();
+  if (!/^[0-9a-f-]{36}$/i.test(id)) { aviso("❌ El ID de aplicación debe tener el formato xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx", { error: true }); return; }
+  ls.set("clientId", id);
+  ls.set("ruta", $("cfgRuta").value.trim() || RUTA_DEFECTO);
+  inicio();
+});
+$("cfgSalir").addEventListener("click", () => {
+  ls.del("token");
+  location.href = AUTH + "/logout?post_logout_redirect_uri=" + encodeURIComponent(redirectUri());
+});
+
+inicio();
+</script>
+</body>
+</html>
