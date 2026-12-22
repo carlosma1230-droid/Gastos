@@ -97,9 +97,10 @@
   .barra { height: 4px; background: var(--line); border-radius: 2px; margin-top: 8px; overflow: hidden; }
   .barra i { display: block; height: 100%; background: var(--brand); }
   .barra i.pasado { background: var(--bad); }
-  .hormiga-reg { display: flex; justify-content: space-between; padding: 8px 4px; border-bottom: 1px solid var(--line); font-size: 15px; }
-  .hormiga-reg:last-child { border-bottom: 0; }
-  .hormiga-reg span:last-child { font-variant-numeric: tabular-nums; color: var(--muted); }
+  .item .veces { font-weight: 400; font-size: 13px; color: var(--muted); margin-left: 6px; }
+  .hero .actualizado { position: relative; font-size: 12.5px; margin-top: 12px; padding-top: 10px;
+    border-top: 1px solid color-mix(in srgb, var(--on-brand) 22%, transparent); opacity: .95; }
+  .hero .actualizado.vieja { font-weight: 700; opacity: 1; }
 
   .kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
   .kpi { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
@@ -443,6 +444,8 @@ function crearDemo() {
   const rc = (dir) => { const m = /^([A-Z]+)(\d+)$/.exec(dir); return [+m[2] - 1, m[1].charCodeAt(0) - 65]; };
   const put = (dir, v) => { const [r, c] = rc(dir); V[r][c] = v; F[r][c] = v; };
   // Ingresos y resumen (mismas posiciones que la plantilla)
+  const hace4 = new Date(Date.now() - 4 * 864e5);
+  put("B2", "Presupuesto personal mensual"); put("B3", `Actualización ${fechaTexto(hace4)} - 12:00 Hrs `);
   put("B4", "Ingresos mensuales previstos"); put("B5", "Ingreso previsto total"); put("C5", 9000000);
   put("B7", "Total de ingresos mensuales + salgo mes anterior");
   put("E4", "Saldo previsto (ingresos previstos menos gastos)");
@@ -470,7 +473,7 @@ function crearDemo() {
   bloque(6, 54, "Regalos y donaciones", [["Regalos", 200000, 120000], ["Donaciones", "", ""]]);
   bloque(1, 63, "Cuidado personal", [["Peluquería", 40000, ""], ["Ropa y zapatos", 200000, 150000], ["Gimnasio", 100000, 100000], ["Médico", "", ""]]);
   bloque(6, 63, "Legal", [["Abogado", "", ""], ["Notaría", "", ""]]);
-  bloque(1, 80, "Gastor Hormiga/Imprevistos", [["Café", "", 6000], ["Parqueadero centro", "", 5000], ...Array(15).fill(["", "", ""])]);
+  bloque(1, 80, "Gastor Hormiga/Imprevistos", [["Café", "", 6000], ["Parqueadero centro", "", 5000], ["4 x 1000", "", 3757.06], ["No se que fue", "", 69500], ["4 x 1000", "", 17860], ...Array(12).fill(["", "", ""])]);
   const recalcular = () => {
     for (let r = 0; r < filas; r++) for (let c = 0; c < cols; c++) {
       const f = F[r][c];
@@ -538,6 +541,44 @@ function analizarGastos(values, formulas) {
   return cats;
 }
 
+/** Clave para reconocer conceptos iguales aunque cambien tildes, mayúsculas o espacios ("4x1000" = "4 x 1000"). */
+function clave(s) { const n = norm(s); return n.replace(/[^a-z0-9]/g, "") || n; }
+/** Cuántos pagos hay sumados en una celda: "=100+50" son 2. */
+function contarPagos(f) { return typeof f === "string" && /^=[\d.]+(\+[\d.]+)+$/.test(f) ? f.split("+").length : 1; }
+/** Junta las filas hormiga con el mismo concepto. Lo nuevo se suma en la primera fila del grupo. */
+function agruparHormiga(cat) {
+  const grupos = new Map();
+  for (const i of cat.items) {
+    if (!i.label) continue;
+    const k = clave(i.label);
+    const g = grupos.get(k) || { clave: k, label: i.label, primera: i, total: 0, veces: 0 };
+    g.total += i.real; g.ultima = i.row;
+    if (i.real) g.veces += contarPagos(i.formula);
+    grupos.set(k, g);
+  }
+  return [...grupos.values()].sort((a, b) => b.ultima - a.ultima);
+}
+
+/** Celda "Actualización dd/mm/aaaa - hh:mm Hrs" (debajo del título de la hoja). */
+function analizarActualizacion(V) {
+  let titulo = null;
+  for (let r = 0; r < Math.min(V.length, 14); r++) for (let c = 0; c < V[r].length; c++) {
+    if (typeof V[r][c] !== "string") continue;
+    const n = norm(V[r][c]);
+    if (/^(ultima )?actualizacion/.test(n)) {
+      const m = /(\d{1,2})[\/ .-](\d{1,2})[\/ .-](\d{4}|\d{2})\s*-?\s*(\d{1,2}):(\d{2})/.exec(n);
+      const fecha = m ? new Date(m[3].length === 2 ? 2000 + +m[3] : +m[3], +m[2] - 1, +m[1], +m[4], +m[5]) : null;
+      return { dir: celda(r, c), texto: V[r][c], fecha };
+    }
+    if (!titulo && n.startsWith("presupuesto personal mensual")) titulo = [r + 1, c];
+  }
+  // Hojas sin esa línea (p. ej. Enero): se usa la celda bajo el título, solo si está vacía
+  return titulo && V[titulo[0]][titulo[1]] === "" ? { dir: celda(...titulo), texto: "", fecha: null } : null;
+}
+function dos(n) { return String(n).padStart(2, "0"); }
+function fechaTexto(d) { return `${dos(d.getDate())}/${dos(d.getMonth() + 1)}/${d.getFullYear()}`; }
+function horaTexto(d) { return `${dos(d.getHours())}:${dos(d.getMinutes())}`; }
+
 function analizarIngresos(V, F) {
   const ing = { previsto: [], sueldos: [], extras: [], otros: [], totPrev: null, totReal: null, saldoPrev: null, saldoReal: null, dif: null };
   const R = Math.min(V.length, 14);
@@ -580,13 +621,14 @@ const GRUPOS = {
 const todosIngresos = () => ["previsto", "sueldos", "extras", "otros"].flatMap((g) => st.ing[g]);
 
 /* ===================== Estado y pantalla ===================== */
-const st = { itemId: null, hojas: [], hojaId: null, modo: "gasto", cats: [], ing: null, catIdx: 0, catAbierta: false, sel: null,
+const st = { itemId: null, hojas: [], hojaId: null, modo: "gasto", cats: [], ing: null, act: null, catIdx: 0, catAbierta: false, sel: null,
   selIng: null, op: "sumar", deshacer: null, ocupado: false };
 
 async function cargarHoja() {
   const g = await api.leer(st.itemId, st.hojaId);
   st.cats = analizarGastos(g.values, g.formulas);
   st.ing = analizarIngresos(g.values, g.formulas);
+  st.act = analizarActualizacion(g.values);
   if (!st.cats.length) throw new Error("No encontré tablas de presupuesto en esta hoja.");
   if (st.catIdx >= st.cats.length) st.catIdx = 0;
 }
@@ -602,7 +644,18 @@ function htmlHero() {
   const pct = prev > 0 ? Math.min(100, (real / prev) * 100) : 0;
   return `<small>Saldo real del mes</small><span class="grande">${s == null ? "—" : pesos(s)}</span>
     <div class="linea"><span>Gastado ${pesos(real)}</span><span>de ${pesos(prev)} previstos</span></div>
-    <div class="pista"><i style="width:${pct}%"></i></div>`;
+    <div class="pista"><i style="width:${pct}%"></i></div>${htmlActualizado()}`;
+}
+
+function htmlActualizado() {
+  const f = st.act?.fecha;
+  if (!f) return `<div class="actualizado">Última actualización: sin registro</div>`;
+  const dia = (d) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5;
+  const dias = dia(new Date()) - dia(f);
+  // Solo se resalta en la hoja del mes actual: en meses cerrados es normal que sea antigua
+  const vieja = dias >= 3 && hojaDelMes(st.hojas)?.id === st.hojaId;
+  const hace = dias === 0 ? "hoy" : dias === 1 ? "ayer" : dias > 1 ? `hace ${dias} días` : "";
+  return `<div class="actualizado${vieja ? " vieja" : ""}">${vieja ? "⚠️ " : ""}Actualizado: ${fechaTexto(f)}, ${horaTexto(f)}${hace ? ` · ${hace}` : ""}</div>`;
 }
 
 function pintar() {
@@ -632,11 +685,9 @@ function htmlGastos() {
   if (cat.hormiga) {
     const hechos = cat.items.filter((i) => i.label || i.real);
     const libres = cat.items.length - hechos.length;
-    html += `<label class="field"><span>¿En qué fue?</span><input id="concepto" placeholder="Ej.: Café, propina, parqueadero…" autocomplete="off" enterkeyhint="done"></label>`;
+    html += `<label class="field"><span>Escribe uno nuevo o toca uno de la lista para sumarle</span><input id="concepto" placeholder="¿En qué fue? Ej.: Café, propina…" autocomplete="off" enterkeyhint="done"></label>`;
     html += `<div class="resumen-cat"><span>Este mes: ${pesos(cat.real)}</span><span>${libres} filas libres</span></div>`;
-    html += `<div class="card" style="padding:4px 12px">` + (hechos.length ? hechos.slice().reverse().map((i) =>
-      `<div class="hormiga-reg"><span>${esc(i.label || "—")}</span><span>${pesos(i.real)}</span></div>`).join("") :
-      `<p class="muted" style="margin:10px 0">Aún no hay gastos hormiga este mes.</p>`) + `</div>`;
+    html += `<div class="lista" id="listaHormiga">${htmlListaHormiga(cat, "")}</div>`;
   } else {
     const items = cat.items.filter((i) => i.label && i.label !== "0");
     html += `<div class="resumen-cat"><span>Real ${pesos(cat.real)}</span><span>${cat.prev ? "Previsto " + pesos(cat.prev) : ""}</span></div>`;
@@ -651,6 +702,24 @@ function htmlGastos() {
     }).join("") : `<p class="muted">Esta categoría no tiene conceptos en Excel.</p>`) + `</div>`;
   }
   return html;
+}
+
+function htmlListaHormiga(cat, texto) {
+  const todos = agruparHormiga(cat), q = clave(texto);
+  if (!todos.length) return `<p class="muted">Aún no hay gastos hormiga este mes.</p>`;
+  const lista = q ? todos.filter((g) => g.clave.includes(q)) : todos;
+  if (!lista.length) return `<p class="muted">No hay ninguno parecido: se guardará como nuevo.</p>`;
+  return lista.map((g) => {
+    const sel = st.sel?.headerRow === cat.headerRow ? clave(st.sel.label) === g.clave : q === g.clave;
+    return `<button class="item" data-row="${g.primera.row}" aria-pressed="${sel}"><div class="fila">
+      <span class="nombre">${esc(g.label)}${g.veces > 1 ? ` <span class="veces">${g.veces} veces</span>` : ""}</span>
+      <span class="cifras">${pesos(g.total)}</span></div></button>`;
+  }).join("");
+}
+/** Concepto hormiga elegido o escrito, y el grupo existente al que se sumaría (si lo hay). */
+function destinoHormiga(cat, sel, texto) {
+  const nombre = sel?.headerRow === cat.headerRow ? sel.label : texto || "Sin concepto";
+  return { nombre, grupo: agruparHormiga(cat).find((g) => g.clave === clave(nombre)) };
 }
 
 function htmlIngresos() {
@@ -692,7 +761,7 @@ function htmlOpciones(i) {
 function destinoActual() {
   if (st.modo === "gasto") {
     const cat = st.cats[st.catIdx];
-    if (cat?.hormiga) return $("concepto")?.value.trim() || "gasto hormiga";
+    if (cat?.hormiga) return destinoHormiga(cat, st.sel, $("concepto")?.value.trim()).nombre;
     if (st.sel && cat && st.sel.headerRow === cat.headerRow) return st.sel.label;
     return null;
   }
@@ -712,7 +781,11 @@ function actualizarBoton() {
   else if (!(isFinite(m) && m > 0)) b.textContent = "Escribe el monto";
   else if (!destino) b.textContent = st.modo === "gasto" ? "Elige un concepto" : st.selIng ? "Escribe el nombre" : "Elige un ingreso";
   else if (st.modo === "ingreso") b.textContent = st.op === "sumar" ? `Sumar ${pesos(m)} a ${destino}` : `Poner ${pesos(m)} en ${destino}`;
-  else b.textContent = `Guardar ${pesos(m)} en ${destino}`;
+  else {
+    const cat = st.cats[st.catIdx];
+    const suma = cat.hormiga && destinoHormiga(cat, st.sel, $("concepto")?.value.trim()).grupo;
+    b.textContent = suma ? `Sumar ${pesos(m)} a ${suma.label}` : `Guardar ${pesos(m)} en ${destino}`;
+  }
 }
 
 let toastTimer;
@@ -735,6 +808,7 @@ async function guardar() {
   st.ocupado = true; actualizarBoton();
   try {
     const { msg, cambios } = await accion(monto);
+    await sellarFecha(cambios);
     st.deshacer = { hojaId: st.hojaId, cambios, texto: msg.split("\n")[0].replace("✅ ", "") };
     await cargarHoja();
     $("monto").value = "";
@@ -748,14 +822,31 @@ async function guardar() {
   }
 }
 
+/** Anota fecha y hora en la hoja. Si falla, el gasto ya está guardado: no se trata como error. */
+async function sellarFecha(cambios) {
+  if (!st.act) return;
+  const d = new Date();
+  try {
+    await api.escribir(st.itemId, st.hojaId, st.act.dir, { values: [[`Actualización ${fechaTexto(d)} - ${horaTexto(d)} Hrs`]] });
+    cambios.push({ dir: st.act.dir, antes: st.act.texto });
+  } catch (e) { console.warn("No se pudo anotar la fecha de actualización", e); }
+}
+
 async function guardarGasto(monto) {
   const cat0 = st.cats[st.catIdx];
-  const concepto = cat0.hormiga ? ($("concepto")?.value.trim() || "Sin concepto") : null;
+  const texto = $("concepto")?.value.trim() || "";
   const sel = st.sel;
   await cargarHoja(); // releer por si el Excel cambió
   const cat = st.cats.find((c) => c.headerRow === cat0.headerRow && c.titulo === cat0.titulo);
   if (!cat) throw new Error("El Excel cambió. Vuelve a elegir la categoría.");
   if (cat.hormiga) {
+    const { nombre: concepto, grupo } = destinoHormiga(cat, sel, texto);
+    if (grupo) {
+      const it = grupo.primera, d = celda(it.row, cat.realCol);
+      await api.escribir(st.itemId, st.hojaId, d, cuerpoSuma(it.formula, monto, it.label));
+      return { msg: `✅ +${pesos(monto)} → ${grupo.label} (gasto hormiga)\nLleva ${pesos(grupo.total + monto)} este mes`,
+        cambios: [{ dir: d, antes: it.formula ?? "" }] };
+    }
     const libre = cat.items.find((i) => !i.label && (i.raw === "" || i.raw === 0 || i.raw == null));
     if (!libre) throw new Error("La tabla de gastos hormiga está llena. Agrega filas en Excel.");
     const dL = celda(libre.row, cat.labelCol), dR = celda(libre.row, cat.realCol);
@@ -871,7 +962,8 @@ $("panel").addEventListener("click", (e) => {
   const item = e.target.closest(".item[data-row]");
   if (item) {
     const cat = st.cats[st.catIdx]; const it = cat.items.find((i) => i.row === +item.dataset.row);
-    st.sel = { row: it.row, label: it.label, headerRow: cat.headerRow }; pintar(); return;
+    const repetido = st.sel?.row === it.row && st.sel.headerRow === cat.headerRow; // tocar de nuevo lo deselecciona
+    st.sel = repetido ? null : { row: it.row, label: it.label, headerRow: cat.headerRow }; pintar(); return;
   }
   const ing = e.target.closest(".item[data-ing]");
   if (ing) {
@@ -889,7 +981,15 @@ $("panel").addEventListener("click", (e) => {
     actualizarBoton();
   }
 });
-$("panel").addEventListener("input", actualizarBoton);
+$("panel").addEventListener("input", (e) => {
+  if (e.target.id === "concepto") {
+    st.sel = null;
+    $("listaHormiga").innerHTML = htmlListaHormiga(st.cats[st.catIdx], e.target.value);
+  }
+  actualizarBoton();
+});
+// Al volver a la app días después, recalcula el "hace X días"
+document.addEventListener("visibilitychange", () => { if (!document.hidden && st.ing) $("hero").innerHTML = htmlHero(); });
 $("guardar").addEventListener("click", guardar);
 $("mes").addEventListener("change", async (e) => {
   st.hojaId = e.target.value; st.sel = null; st.selIng = null; st.catIdx = 0;
