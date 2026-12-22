@@ -13,18 +13,18 @@
 <link rel="manifest" href="manifest.webmanifest">
 <title>Gastos</title>
 <style>
+  /* Neutros (claro / oscuro). Los colores de marca (--brand, --brand-2, --on-brand) los pone el tema desde JS. */
   :root {
-    --bg: #f5f5f4; --card: #ffffff; --ink: #1c1917; --muted: #78716c; --line: #e7e5e4;
-    --brand: #0f766e; --brand-soft: #ccfbf1; --bad: #b91c1c; --bad-soft: #fee2e2; --ok: #15803d;
-    --on-brand: #ffffff; --radius: 14px;
+    --bg: #f4f4f5; --card: #ffffff; --ink: #18181b; --muted: #71717a; --line: #e4e4e7;
+    --bad: #dc2626; --bad-soft: #fee2e2; --ok: #16a34a;
+    --brand: #0f766e; --brand-2: #14b8a6; --on-brand: #ffffff; --radius: 16px;
+    --sombra: 0 1px 2px rgba(0,0,0,.04), 0 4px 14px rgba(0,0,0,.05);
   }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --bg: #0c0a09; --card: #1c1917; --ink: #f5f5f4; --muted: #a8a29e; --line: #292524;
-      --brand: #2dd4bf; --brand-soft: #134e4a; --bad: #f87171; --bad-soft: #450a0a; --ok: #4ade80;
-      --on-brand: #042f2e;
-    }
+  :root[data-dark="1"] {
+    --bg: #0b0b0d; --card: #17171b; --ink: #f4f4f5; --muted: #a1a1aa; --line: #27272a;
+    --bad: #f87171; --bad-soft: #3f1212; --ok: #4ade80; --sombra: none;
   }
+  :root[data-dark="1"] { color-scheme: dark; }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; background: var(--bg); color: var(--ink);
     font: 16px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
@@ -34,11 +34,30 @@
   header { position: sticky; top: 0; z-index: 5; background: var(--bg);
     padding: calc(env(safe-area-inset-top) + 10px) 16px 10px; border-bottom: 1px solid var(--line); }
   .barra-sup { display: flex; align-items: center; gap: 10px; max-width: 560px; margin: 0 auto; }
-  header select { border: 1px solid var(--line); background: var(--card); border-radius: 10px; padding: 6px 8px; }
-  .saldo { flex: 1; text-align: right; line-height: 1.1; }
-  .saldo span { display: block; font-size: 12px; color: var(--muted); }
-  .saldo strong { font-size: 18px; font-variant-numeric: tabular-nums; }
+  header select { border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 7px 12px;
+    font-weight: 600; -webkit-appearance: none; appearance: none; }
+  .titulo-app { flex: 1; font-weight: 700; font-size: 20px; letter-spacing: -.01em; }
   .icon-btn { border: 0; background: transparent; font-size: 22px; padding: 4px 6px; color: var(--muted); }
+
+  .hero { position: relative; overflow: hidden; border-radius: 22px; padding: 18px 18px 16px; margin-bottom: 14px;
+    color: var(--on-brand); background: linear-gradient(135deg, var(--brand), var(--brand-2)); box-shadow: var(--sombra); }
+  .hero::after { content: ""; position: absolute; right: -40px; top: -40px; width: 160px; height: 160px; border-radius: 50%;
+    background: rgba(255,255,255,.12); }
+  .hero small { display: block; font-size: 13px; opacity: .85; }
+  .hero .grande { display: block; font-size: 34px; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; margin: 2px 0 12px; }
+  .hero .linea { display: flex; justify-content: space-between; font-size: 13px; opacity: .9; font-variant-numeric: tabular-nums; }
+  .hero .pista { height: 6px; border-radius: 3px; background: rgba(255,255,255,.28); margin-top: 6px; overflow: hidden; }
+  .hero .pista i { display: block; height: 100%; border-radius: 3px; background: var(--on-brand); }
+
+  .rapidos { display: flex; gap: 8px; margin-top: 8px; }
+  .rapidos button { flex: 1; border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 7px 0;
+    font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+  .temas { display: flex; flex-wrap: wrap; gap: 12px; margin: 6px 0 4px; }
+  .tema { width: 44px; height: 44px; border-radius: 50%; border: 3px solid var(--card); box-shadow: 0 0 0 1px var(--line); }
+  .tema[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--ink); }
+  .tema-nombre { font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+  .emoji { margin-right: 4px; }
   .seg { display: flex; background: var(--line); border-radius: 10px; padding: 3px; gap: 3px; max-width: 560px; margin: 10px auto 0; }
   .seg button { flex: 1; border: 0; background: transparent; border-radius: 8px; padding: 7px 0; font-size: 15px; font-weight: 500; color: var(--muted); }
   .seg button[aria-pressed="true"] { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
@@ -63,7 +82,8 @@
 
   .chips { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 0 4px; }
   .chip { border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 7px 13px; font-size: 15px; }
-  .chip[aria-pressed="true"] { background: var(--brand); border-color: var(--brand); color: var(--on-brand); }
+  .chip[aria-pressed="true"] { background: linear-gradient(135deg, var(--brand), var(--brand-2)); border-color: transparent; color: var(--on-brand); }
+  .card, .item, .kpi, .monto { box-shadow: var(--sombra); }
 
   .resumen-cat { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); margin: 12px 4px 6px; }
   .lista { display: flex; flex-direction: column; gap: 8px; }
@@ -93,9 +113,10 @@
   footer { position: fixed; left: 0; right: 0; bottom: 0; padding: 12px 16px calc(env(safe-area-inset-bottom) + 12px);
     background: linear-gradient(transparent, var(--bg) 30%); }
   .btn { display: block; width: 100%; max-width: 560px; margin: 0 auto; border: 0; border-radius: var(--radius);
-    padding: 16px; font-size: 17px; font-weight: 600; background: var(--brand); color: var(--on-brand); }
+    padding: 16px; font-size: 17px; font-weight: 600; background: linear-gradient(135deg, var(--brand), var(--brand-2));
+    color: var(--on-brand); box-shadow: 0 6px 18px rgba(0,0,0,.18); }
   .btn:disabled { opacity: .4; }
-  .btn.sec { background: var(--card); color: var(--ink); border: 1px solid var(--line); margin-top: 10px; }
+  .btn.sec { background: var(--card); color: var(--ink); border: 1px solid var(--line); margin-top: 10px; box-shadow: none; }
 
   .toast { position: fixed; left: 16px; right: 16px; bottom: calc(env(safe-area-inset-bottom) + 90px); z-index: 10;
     max-width: 528px; margin: 0 auto; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
@@ -104,13 +125,82 @@
   .toast .acciones { display: flex; gap: 14px; justify-content: flex-end; margin-top: 8px; }
   .toast button { border: 0; background: transparent; color: var(--brand); font-weight: 600; padding: 4px; }
   .cargando { text-align: center; color: var(--muted); padding: 40px 0; }
+
+  /* ===================== Desplegable de categorías ===================== */
+  .desplegable { margin-top: 12px; border-radius: var(--radius); overflow: hidden; }
+  .desp-boton { width: 100%; display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 0;
+    background: transparent; text-align: left; }
+  .desp-icono { font-size: 24px; width: 32px; text-align: center; }
+  .desp-txt { flex: 1; min-width: 0; line-height: 1.2; }
+  .desp-txt small { display: block; font-size: 12px; color: var(--muted); }
+  .desp-txt strong { font-size: 17px; font-weight: 600; }
+  .desp-cifra { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .chev { width: 18px; height: 18px; color: var(--muted); transition: transform .2s ease; flex: none; }
+  .desplegable[data-abierto="true"] .chev { transform: rotate(180deg); }
+  .desp-lista { border-top: 1px solid var(--line); max-height: 56vh; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+  .desp-op { width: 100%; display: flex; align-items: center; gap: 12px; padding: 11px 14px; border: 0;
+    border-bottom: 1px solid var(--line); background: transparent; text-align: left; }
+  .desp-op:last-child { border-bottom: 0; }
+  .desp-op .emoji { width: 32px; text-align: center; margin: 0; font-size: 20px; }
+  .desp-op .nom { flex: 1; }
+  .desp-op .cif { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .desp-op .ok { width: 18px; color: var(--brand); font-weight: 700; text-align: right; }
+  .desp-op[aria-selected="true"] .nom { font-weight: 600; }
+  .desp-op:active, .desp-boton:active { background: color-mix(in srgb, var(--ink) 6%, transparent); }
+
+  /* ===================== Liquid glass (sobrio) ===================== */
+  :root {
+    --bg: #eef0f3; --card: rgba(255,255,255,.58); --line: rgba(0,0,0,.07);
+    --glass-borde: rgba(255,255,255,.8);
+    --glass-brillo: inset 0 1px 0 rgba(255,255,255,.95), inset 0 -1px 0 rgba(0,0,0,.025);
+    --sombra: 0 8px 24px rgba(15,23,42,.06);
+    --blur: blur(22px) saturate(170%);
+  }
+  :root[data-dark="1"] {
+    --bg: #07070a; --card: rgba(40,40,46,.48); --line: rgba(255,255,255,.08);
+    --glass-borde: rgba(255,255,255,.1);
+    --glass-brillo: inset 0 1px 0 rgba(255,255,255,.09);
+    --sombra: 0 8px 24px rgba(0,0,0,.35);
+  }
+  html { background: var(--bg); }
+  body { background: transparent; min-height: 100vh; }
+  /* Fondo suave con el color del tema para que el vidrio tenga algo que difuminar */
+  body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+    background:
+      radial-gradient(70% 45% at 0% 0%, color-mix(in srgb, var(--brand) 20%, transparent), transparent 70%),
+      radial-gradient(55% 40% at 100% 30%, color-mix(in srgb, var(--brand-2) 16%, transparent), transparent 70%),
+      radial-gradient(70% 45% at 40% 100%, color-mix(in srgb, var(--brand) 10%, transparent), transparent 70%),
+      var(--bg); }
+
+  .card, .item, .kpi, .monto, .chip, .rapidos button, .desplegable, .toast, header select, .field input, .btn.sec, .seg {
+    background: var(--card); border: 1px solid var(--glass-borde);
+    -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
+    box-shadow: var(--glass-brillo), var(--sombra);
+  }
+  .seg { box-shadow: var(--glass-brillo); }
+  .seg button[aria-pressed="true"] { background: rgba(255,255,255,.9); box-shadow: 0 1px 4px rgba(0,0,0,.1); }
+  :root[data-dark="1"] .seg button[aria-pressed="true"] { background: rgba(255,255,255,.14); box-shadow: var(--glass-brillo); }
+  header { background: color-mix(in srgb, var(--bg) 55%, transparent); border-bottom: 1px solid var(--line);
+    -webkit-backdrop-filter: blur(26px) saturate(180%); backdrop-filter: blur(26px) saturate(180%); }
+  .item[aria-pressed="true"] { border-color: var(--brand); box-shadow: 0 0 0 1.5px var(--brand) inset, var(--sombra); }
+  .item.nuevo { border: 1px dashed color-mix(in srgb, var(--ink) 22%, transparent); }
+  .card .item, .card .kpi { box-shadow: none; }
+  .hero { border: 1px solid rgba(255,255,255,.22); box-shadow: 0 10px 30px color-mix(in srgb, var(--brand) 28%, transparent); }
+  .hero::before { content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(180deg, rgba(255,255,255,.2), rgba(255,255,255,0) 45%); }
+  .btn { box-shadow: inset 0 1px 0 rgba(255,255,255,.3), 0 8px 22px color-mix(in srgb, var(--brand) 30%, transparent); }
+  .btn.sec { color: var(--ink); }
+  footer { background: linear-gradient(transparent, color-mix(in srgb, var(--bg) 80%, transparent) 45%); }
+  .toast.error { background: color-mix(in srgb, var(--bad-soft) 85%, transparent); border-color: var(--bad); }
+  .tema { border-color: var(--bg); }
+  code { background: color-mix(in srgb, var(--ink) 6%, transparent); }
 </style>
 </head>
 <body>
 <header>
   <div class="barra-sup">
+    <div class="titulo-app">Mis gastos</div>
     <select id="mes" aria-label="Mes" hidden></select>
-    <div class="saldo"><span>Saldo real del mes</span><strong id="saldo">—</strong></div>
     <button class="icon-btn" id="btnAjustes" aria-label="Ajustes">⚙︎</button>
   </div>
   <div class="seg" id="modos" role="group" aria-label="Tipo de registro" hidden>
@@ -123,6 +213,13 @@
   <div id="vistaCargando" class="cargando">Cargando…</div>
 
   <section id="vistaConfig" class="card" hidden>
+    <h2>Apariencia</h2>
+    <div class="tema-nombre" id="temaNombre"></div>
+    <div class="temas" id="temas" role="group" aria-label="Color"></div>
+    <div class="seg" id="modosColor" role="group" aria-label="Modo" style="margin:14px 0 22px">
+      <button data-color="auto">Automático</button><button data-color="claro">Claro</button><button data-color="oscuro">Oscuro</button>
+    </div>
+    <button class="btn sec" id="cfgVolver" style="margin:-6px 0 22px">← Volver a la app</button>
     <h2>Configuración</h2>
     <p class="muted">Solo se hace una vez. Los datos se guardan en este dispositivo.</p>
     <label class="field"><span>ID de aplicación (cliente) de Azure</span>
@@ -141,7 +238,12 @@
   </section>
 
   <section id="vistaRegistro" hidden>
+    <div class="hero" id="hero"></div>
     <label class="monto"><span>$</span><input id="monto" inputmode="decimal" placeholder="0" autocomplete="off" enterkeyhint="done" aria-label="Monto"></label>
+    <div class="rapidos" id="rapidos">
+      <button data-mas="5000">+5 mil</button><button data-mas="10000">+10 mil</button>
+      <button data-mas="20000">+20 mil</button><button data-mas="50000">+50 mil</button>
+    </div>
     <div class="monto-ayuda" id="montoAyuda"></div>
     <div id="panel"></div>
   </section>
@@ -168,6 +270,48 @@ const ls = {
   del: (k) => localStorage.removeItem("gastos." + k),
 };
 const redirectUri = () => location.origin + location.pathname.replace(/index\.html$/, "");
+
+/* ===================== Apariencia ===================== */
+// Cada tema: [nombre, color 1, color 2, color del texto sobre el color] en claro y en oscuro.
+const TEMAS = {
+  esmeralda: { nombre: "Esmeralda", claro: ["#0f766e", "#14b8a6", "#ffffff"], oscuro: ["#0d9488", "#2dd4bf", "#03201d"] },
+  oceano:    { nombre: "Océano",    claro: ["#1d4ed8", "#0891b2", "#ffffff"], oscuro: ["#3b82f6", "#22d3ee", "#04152e"] },
+  violeta:   { nombre: "Violeta",   claro: ["#6d28d9", "#db2777", "#ffffff"], oscuro: ["#8b5cf6", "#ec4899", "#ffffff"] },
+  atardecer: { nombre: "Atardecer", claro: ["#c2410c", "#e11d48", "#ffffff"], oscuro: ["#f97316", "#f43f5e", "#2a0a02"] },
+  bosque:    { nombre: "Bosque",    claro: ["#166534", "#65a30d", "#ffffff"], oscuro: ["#22c55e", "#a3e635", "#052e12"] },
+  oro:       { nombre: "Oro",       claro: ["#a16207", "#d97706", "#ffffff"], oscuro: ["#eab308", "#f59e0b", "#2a1b02"] },
+  grafito:   { nombre: "Grafito",   claro: ["#27272a", "#52525b", "#ffffff"], oscuro: ["#e4e4e7", "#a1a1aa", "#18181b"] },
+};
+const oscuroSistema = matchMedia("(prefers-color-scheme: dark)");
+function aplicarTema() {
+  const tema = TEMAS[localStorage.getItem("gastos.tema")] || TEMAS.esmeralda;
+  const modo = localStorage.getItem("gastos.modoColor") || "auto";
+  const dark = modo === "oscuro" || (modo === "auto" && oscuroSistema.matches);
+  const [b1, b2, on] = dark ? tema.oscuro : tema.claro;
+  const root = document.documentElement;
+  root.dataset.dark = dark ? "1" : "0";
+  root.style.setProperty("--brand", b1); root.style.setProperty("--brand-2", b2); root.style.setProperty("--on-brand", on);
+  document.querySelector('meta[name="theme-color"]').content = dark ? "#0b0b0d" : "#f4f4f5";
+}
+oscuroSistema.addEventListener?.("change", aplicarTema);
+aplicarTema();
+
+const ICONOS = [["hormiga", "🐜"], ["alojamiento", "🏠"], ["entretenimiento", "🎬"], ["transporte", "🚗"], ["prestamo", "💳"],
+  ["seguro", "🛡️"], ["impuesto", "🧾"], ["comida", "🍽️"], ["ahorro", "🐷"], ["mascota", "🐾"], ["regalo", "🎁"],
+  ["cuidado", "💇"], ["legal", "⚖️"], ["salud", "🩺"], ["educacion", "📚"], ["hogar", "🛋️"]];
+function icono(titulo) { const n = norm(titulo); return (ICONOS.find(([k]) => n.includes(k)) || [0, "📌"])[1]; }
+
+function pintarTemas() {
+  const actual = localStorage.getItem("gastos.tema") || "esmeralda";
+  const dark = document.documentElement.dataset.dark === "1";
+  $("temas").innerHTML = Object.entries(TEMAS).map(([id, t]) => {
+    const [a, b] = dark ? t.oscuro : t.claro;
+    return `<button class="tema" data-tema="${id}" aria-label="${t.nombre}" aria-pressed="${id === actual}" style="background:linear-gradient(135deg,${a},${b})"></button>`;
+  }).join("");
+  $("temaNombre").textContent = "Color: " + TEMAS[actual].nombre;
+  const modo = localStorage.getItem("gastos.modoColor") || "auto";
+  for (const b of $("modosColor").querySelectorAll("button")) b.setAttribute("aria-pressed", b.dataset.color === modo);
+}
 
 /* ===================== Utilidades ===================== */
 function norm(s) {
@@ -436,7 +580,7 @@ const GRUPOS = {
 const todosIngresos = () => ["previsto", "sueldos", "extras", "otros"].flatMap((g) => st.ing[g]);
 
 /* ===================== Estado y pantalla ===================== */
-const st = { itemId: null, hojas: [], hojaId: null, modo: "gasto", cats: [], ing: null, catIdx: 0, sel: null,
+const st = { itemId: null, hojas: [], hojaId: null, modo: "gasto", cats: [], ing: null, catIdx: 0, catAbierta: false, sel: null,
   selIng: null, op: "sumar", deshacer: null, ocupado: false };
 
 async function cargarHoja() {
@@ -452,10 +596,17 @@ function hojaDelMes(hojas) {
   return hojas.find((h) => { const n = norm(h.name); return n.startsWith(pref) && n.endsWith(anio); });
 }
 
-function pintar() {
+function htmlHero() {
   const s = st.ing?.saldoReal;
-  $("saldo").textContent = s == null ? "—" : pesos(s);
-  $("saldo").className = s != null && s < 0 ? "neg" : "";
+  const prev = st.cats.reduce((a, c) => a + c.prev, 0), real = st.cats.reduce((a, c) => a + c.real, 0);
+  const pct = prev > 0 ? Math.min(100, (real / prev) * 100) : 0;
+  return `<small>Saldo real del mes</small><span class="grande">${s == null ? "—" : pesos(s)}</span>
+    <div class="linea"><span>Gastado ${pesos(real)}</span><span>de ${pesos(prev)} previstos</span></div>
+    <div class="pista"><i style="width:${pct}%"></i></div>`;
+}
+
+function pintar() {
+  $("hero").innerHTML = htmlHero();
   $("mes").innerHTML = st.hojas.map((h) => `<option value="${esc(h.id)}"${h.id === st.hojaId ? " selected" : ""}>${esc(h.name.trim())}</option>`).join("");
   for (const b of $("modos").querySelectorAll("button")) b.setAttribute("aria-pressed", b.dataset.modo === st.modo);
   $("panel").innerHTML = st.modo === "gasto" ? htmlGastos() : htmlIngresos();
@@ -464,8 +615,20 @@ function pintar() {
 
 function htmlGastos() {
   const cat = st.cats[st.catIdx];
-  let html = `<div class="chips" role="group" aria-label="Categoría">` +
-    st.cats.map((c, i) => `<button class="chip" data-cat="${i}" aria-pressed="${i === st.catIdx}">${esc(c.nombre)}</button>`).join("") + `</div>`;
+  const cifra = (c) => pesos(c.real) + (c.prev ? " / " + pesos(c.prev) : "");
+  const chev = `<svg class="chev" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8l5 5 5-5"/></svg>`;
+  let html = `<div class="desplegable" data-abierto="${st.catAbierta}">
+    <button class="desp-boton" id="despBoton" aria-expanded="${st.catAbierta}" aria-haspopup="listbox">
+      <span class="desp-icono">${icono(cat.titulo)}</span>
+      <span class="desp-txt"><small>Categoría</small><strong>${esc(cat.nombre)}</strong></span>
+      <span class="desp-cifra">${cifra(cat)}</span>${chev}
+    </button>
+    <div class="desp-lista" role="listbox" aria-label="Categorías"${st.catAbierta ? "" : " hidden"}>` +
+    st.cats.map((c, i) => `<button class="desp-op" role="option" data-cat="${i}" aria-selected="${i === st.catIdx}">
+      <span class="emoji">${icono(c.titulo)}</span><span class="nom">${esc(c.nombre)}</span>
+      <span class="cif">${pesos(c.real)}</span><span class="ok">${i === st.catIdx ? "✓" : ""}</span></button>`).join("") +
+    `</div></div>`;
+  if (st.catAbierta) return html;
   if (cat.hormiga) {
     const hechos = cat.items.filter((i) => i.label || i.real);
     const libres = cat.items.length - hechos.length;
@@ -673,6 +836,8 @@ function abrirAjustes() {
   $("cfgClient").value = ls.get("clientId") || "";
   $("cfgRuta").value = ls.get("ruta") || RUTA_DEFECTO;
   $("cfgRedirect").textContent = redirectUri();
+  $("cfgVolver").hidden = !st.itemId;
+  pintarTemas();
   mostrar("vistaConfig");
 }
 
@@ -696,8 +861,13 @@ $("modos").addEventListener("click", (e) => {
   st.modo = b.dataset.modo; st.sel = null; st.selIng = null; pintar();
 });
 $("panel").addEventListener("click", (e) => {
+  if (e.target.closest("#despBoton")) { st.catAbierta = !st.catAbierta; pintar(); return; }
   const chip = e.target.closest("[data-cat]");
-  if (chip) { st.catIdx = +chip.dataset.cat; st.sel = null; pintar(); return; }
+  if (chip) {
+    st.catIdx = +chip.dataset.cat; st.sel = null; st.catAbierta = false; pintar();
+    $("concepto")?.focus({ preventScroll: true });
+    return;
+  }
   const item = e.target.closest(".item[data-row]");
   if (item) {
     const cat = st.cats[st.catIdx]; const it = cat.items.find((i) => i.row === +item.dataset.row);
@@ -727,6 +897,22 @@ $("mes").addEventListener("change", async (e) => {
 });
 $("btnLogin").addEventListener("click", () => iniciarSesion().catch(manejarError));
 $("btnAjustes").addEventListener("click", abrirAjustes);
+$("temas").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-tema]"); if (!b) return;
+  localStorage.setItem("gastos.tema", b.dataset.tema); aplicarTema(); pintarTemas();
+});
+$("modosColor").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-color]"); if (!b) return;
+  localStorage.setItem("gastos.modoColor", b.dataset.color); aplicarTema(); pintarTemas();
+});
+$("cfgVolver").addEventListener("click", () => { mostrar("vistaRegistro"); pintar(); });
+$("rapidos").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-mas]"); if (!b) return;
+  const actual = parseMonto($("monto").value);
+  const nuevo = (isFinite(actual) ? actual : 0) + Number(b.dataset.mas);
+  $("monto").value = pesos(nuevo).replace("$", "");
+  actualizarBoton();
+});
 $("cfgGuardar").addEventListener("click", () => {
   const id = $("cfgClient").value.trim();
   if (!/^[0-9a-f-]{36}$/i.test(id)) { aviso("❌ El ID de aplicación debe tener el formato xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx", { error: true }); return; }
