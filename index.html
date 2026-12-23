@@ -202,6 +202,7 @@
   <div class="barra-sup">
     <div class="titulo-app">Mis gastos</div>
     <select id="mes" aria-label="Mes" hidden></select>
+    <button class="icon-btn" id="btnDeshacer" aria-label="Deshacer el último cambio" hidden><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 010 11H11"/></svg></button>
     <button class="icon-btn" id="btnAjustes" aria-label="Ajustes">⚙︎</button>
   </div>
   <div class="seg" id="modos" role="group" aria-label="Tipo de registro" hidden>
@@ -339,6 +340,7 @@ function mostrar(vista) {
   for (const id of ["vistaCargando", "vistaConfig", "vistaLogin", "vistaRegistro"]) $(id).hidden = id !== vista;
   const reg = vista === "vistaRegistro";
   $("pie").hidden = !reg; $("mes").hidden = !reg; $("modos").hidden = !reg;
+  $("btnDeshacer").hidden = !reg || !st.deshacer;
 }
 /** Cuerpo para SUMAR un monto a una celda, conservando el detalle como fórmula. */
 function cuerpoSuma(f, monto, nombre) {
@@ -626,6 +628,7 @@ const st = { itemId: null, hojas: [], hojaId: null, modo: "gasto", cats: [], ing
 
 async function cargarHoja() {
   const g = await api.leer(st.itemId, st.hojaId);
+  st.formulas = g.formulas;
   st.cats = analizarGastos(g.values, g.formulas);
   st.ing = analizarIngresos(g.values, g.formulas);
   st.act = analizarActualizacion(g.values);
@@ -659,6 +662,7 @@ function htmlActualizado() {
 }
 
 function pintar() {
+  $("btnDeshacer").hidden = !st.deshacer;
   $("hero").innerHTML = htmlHero();
   $("mes").innerHTML = st.hojas.map((h) => `<option value="${esc(h.id)}"${h.id === st.hojaId ? " selected" : ""}>${esc(h.name.trim())}</option>`).join("");
   for (const b of $("modos").querySelectorAll("button")) b.setAttribute("aria-pressed", b.dataset.modo === st.modo);
@@ -809,8 +813,13 @@ async function guardar() {
   try {
     const { msg, cambios } = await accion(monto);
     await sellarFecha(cambios);
-    st.deshacer = { hojaId: st.hojaId, cambios, texto: msg.split("\n")[0].replace("✅ ", "") };
+    const ultimo = { itemId: st.itemId, hojaId: st.hojaId, hoja: st.hojas.find((h) => h.id === st.hojaId)?.name.trim(),
+      cuando: Date.now(), cambios, texto: msg.split("\n")[0].replace("✅ ", "") };
+    recordarDeshacer(ultimo);
     await cargarHoja();
+    // Cómo quedó cada celda: al deshacer sirve para comprobar que nadie la cambió después
+    for (const c of cambios) c.despues = valorEn(st.formulas, c.dir);
+    recordarDeshacer(ultimo);
     $("monto").value = "";
     st.sel = null; st.selIng = null;
     pintar();
@@ -828,7 +837,7 @@ async function sellarFecha(cambios) {
   const d = new Date();
   try {
     await api.escribir(st.itemId, st.hojaId, st.act.dir, { values: [[`Actualización ${fechaTexto(d)} - ${horaTexto(d)} Hrs`]] });
-    cambios.push({ dir: st.act.dir, antes: st.act.texto });
+    cambios.push({ dir: st.act.dir, antes: st.act.texto, fecha: true });
   } catch (e) { console.warn("No se pudo anotar la fecha de actualización", e); }
 }
 
@@ -890,20 +899,40 @@ async function guardarIngreso(monto) {
   return { msg, cambios };
 }
 
-async function deshacerUltimo() {
-  const d = st.deshacer;
-  if (!d) return;
-  st.deshacer = null;
-  try {
-    for (const c of d.cambios) {
-      const cuerpo = typeof c.antes === "string" && c.antes.startsWith("=") ? { formulas: [[c.antes]] } : { values: [[c.antes]] };
-      await api.escribir(st.itemId, d.hojaId, c.dir, cuerpo);
-    }
-    if (d.hojaId === st.hojaId) { await cargarHoja(); pintar(); }
-    aviso("↩︎ Deshecho: " + d.texto);
-  } catch (e) { manejarError(e); }
+/** Guarda el último cambio en el dispositivo para poder deshacerlo aunque se cierre la app. */
+function recordarDeshacer(d) {
+  st.deshacer = d;
+  if (!DEMO) d ? ls.set("deshacer", JSON.stringify(d)) : ls.del("deshacer");
+}
+function valorEn(formulas, dir) {
+  const [, letras, fila] = /^([A-Z]+)(\d+)$/.exec(dir);
+  const col = [...letras].reduce((a, l) => a * 26 + l.charCodeAt(0) - 64, 0) - 1;
+  return formulas[fila - 1][col] ?? "";
 }
 
+async function deshacerUltimo() {
+  const d = st.deshacer;
+  if (!d || st.ocupado) return;
+  st.ocupado = true; actualizarBoton();
+  try {
+    const { formulas } = await api.leer(d.itemId, d.hojaId);
+    const intacta = (c) => { const v = String(valorEn(formulas, c.dir)); return c.despues === undefined || v === String(c.despues) || v === String(c.antes); };
+    if (d.cambios.some((c) => !c.fecha && !intacta(c))) {
+      recordarDeshacer(null); pintar();
+      throw new Error("Esa celda se cambió después en Excel, así que no la toqué. Corrígela directamente allí.");
+    }
+    for (const c of d.cambios) {
+      if (!intacta(c)) continue; // la fecha se editó a mano: se respeta
+      const cuerpo = typeof c.antes === "string" && c.antes.startsWith("=") ? { formulas: [[c.antes]] } : { values: [[c.antes]] };
+      await api.escribir(d.itemId, d.hojaId, c.dir, cuerpo);
+    }
+    recordarDeshacer(null);
+    if (d.hojaId === st.hojaId) { await cargarHoja(); st.sel = null; st.selIng = null; }
+    pintar();
+    aviso("↩︎ Deshecho: " + d.texto);
+  } catch (e) { manejarError(e); }
+  finally { st.ocupado = false; actualizarBoton(); }
+}
 function manejarError(e) {
   if (e instanceof SinSesion) { mostrar("vistaLogin"); return; }
   console.error(e);
@@ -944,6 +973,8 @@ async function inicio() {
     if (!(e instanceof SinSesion)) aviso("❌ " + (e.message || e), { error: true });
   }
 }
+
+try { if (!DEMO) st.deshacer = JSON.parse(ls.get("deshacer") || "null"); } catch { st.deshacer = null; }
 
 /* Eventos */
 $("monto").addEventListener("input", actualizarBoton);
@@ -997,6 +1028,11 @@ $("mes").addEventListener("change", async (e) => {
 });
 $("btnLogin").addEventListener("click", () => iniciarSesion().catch(manejarError));
 $("btnAjustes").addEventListener("click", abrirAjustes);
+$("btnDeshacer").addEventListener("click", () => {
+  const d = st.deshacer; if (!d || st.ocupado) return;
+  const f = new Date(d.cuando);
+  if (confirm(`¿Deshacer el último cambio?\n\n${d.texto}\n${d.hoja} · ${fechaTexto(f)}, ${horaTexto(f)}`)) { $("toast").hidden = true; deshacerUltimo(); }
+});
 $("temas").addEventListener("click", (e) => {
   const b = e.target.closest("[data-tema]"); if (!b) return;
   localStorage.setItem("gastos.tema", b.dataset.tema); aplicarTema(); pintarTemas();
