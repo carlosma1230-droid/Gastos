@@ -195,6 +195,51 @@
   .toast.error { background: color-mix(in srgb, var(--bad-soft) 85%, transparent); border-color: var(--bad); }
   .tema { border-color: var(--bg); }
   code { background: color-mix(in srgb, var(--ink) 6%, transparent); }
+
+  /* ===================== Avisos, pagos, frecuentes y resumen ===================== */
+  :root { --s1: #257de0; --s2: #f47230; --s3: #00b894; --aviso: #fbb315; --reja: rgba(0,0,0,.09); }
+  :root[data-dark="1"] { --s1: #338ced; --s2: #e76624; --s3: #00a888; --reja: rgba(255,255,255,.11); }
+  #guardar:disabled { opacity: 1; box-shadow: none; color: var(--muted); background: color-mix(in srgb, var(--brand) 16%, var(--bg)); border: 1px solid var(--line); }
+  .barra i.cerca { background: var(--aviso); }
+  .avance { font-size: 12.5px; color: var(--muted); margin-top: 5px; }
+  .banda { padding: 12px 14px; margin-bottom: 12px; font-size: 14px; }
+  .banda .fila { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 6px 0; }
+  .banda small { display: block; color: var(--muted); font-size: 12.5px; }
+  .enlace { border: 0; background: transparent; color: var(--ink); font-weight: 600; font-size: 14px; padding: 8px 4px; text-decoration: underline;
+    text-decoration-color: var(--brand); text-decoration-thickness: 2px; text-underline-offset: 4px; }
+  .frec-tit { font-size: 12.5px; color: var(--muted); margin: 14px 4px 0; }
+  .frec { padding-top: 6px; }
+  .frec .chip { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pagos { margin: -2px 8px 4px; padding: 4px 6px; font-size: 14px; }
+  .pago { display: flex; align-items: center; gap: 8px; border-top: 1px solid var(--line); min-height: 44px; }
+  .pago span { flex: 1; color: var(--muted); }
+  .pago strong { font-weight: 600; font-variant-numeric: tabular-nums; }
+  .pago input { flex: 1; min-width: 0; width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); }
+  .kpi em { display: block; font-style: normal; font-size: 12px; color: var(--muted); }
+  .graf { padding: 14px; margin-top: 12px; }
+  .graf h4 { margin: 0; font-size: 16px; }
+  .graf svg { display: block; width: 100%; height: auto; margin-top: 8px; }
+  .graf svg text { fill: var(--muted); font-size: 10.5px; font-variant-numeric: tabular-nums; }
+  .graf .col { outline: none; cursor: pointer; }
+  .graf .col .fondo { fill: transparent; }
+  .graf .col[data-activa="1"] .fondo { fill: color-mix(in srgb, var(--ink) 8%, transparent); }
+  .graf .col:focus-visible .fondo { stroke: var(--ink); }
+  .lectura { font-size: 13.5px; margin-top: 6px; display: flex; flex-wrap: wrap; gap: 2px 14px; min-height: 40px; align-content: flex-start; }
+  .lectura b { flex-basis: 100%; }
+  .lectura i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; }
+  .gcat { padding: 9px 0; border-top: 1px solid var(--line); }
+  .gcat .fila { display: flex; justify-content: space-between; gap: 10px; font-size: 15px; }
+  .gcat .fila strong { font-variant-numeric: tabular-nums; font-weight: 600; }
+  .gcat .tira { height: 10px; border-radius: 0 4px 4px 0; background: var(--s2); margin-top: 6px; min-width: 2px; }
+  .consejo { display: flex; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); font-size: 15px; }
+  .consejo:first-of-type { border-top: 0; }
+  .consejo > span { font-size: 20px; line-height: 1.2; }
+  .consejo strong { display: block; }
+  .consejo p { margin: 2px 0 0; color: var(--muted); font-size: 14px; }
+  .graf summary { font-weight: 600; min-height: 28px; }
+  .tabla { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; margin-top: 8px; }
+  .tabla th, .tabla td { text-align: right; padding: 7px 2px; border-top: 1px solid var(--line); font-weight: 400; }
+  .tabla th { color: var(--muted); } .tabla th:first-child { text-align: left; }
 </style>
 </head>
 <body>
@@ -208,6 +253,7 @@
   <div class="seg" id="modos" role="group" aria-label="Tipo de registro" hidden>
     <button data-modo="gasto" aria-pressed="true">Gasto</button>
     <button data-modo="ingreso" aria-pressed="false">Ingreso</button>
+    <button data-modo="resumen" aria-pressed="false">Resumen</button>
   </div>
 </header>
 
@@ -241,12 +287,15 @@
 
   <section id="vistaRegistro" hidden>
     <div class="hero" id="hero"></div>
+    <div id="avisos"></div>
+    <div id="entrada">
     <label class="monto"><span>$</span><input id="monto" inputmode="decimal" placeholder="0" autocomplete="off" enterkeyhint="done" aria-label="Monto"></label>
     <div class="rapidos" id="rapidos">
       <button data-mas="5000">+5 mil</button><button data-mas="10000">+10 mil</button>
       <button data-mas="20000">+20 mil</button><button data-mas="50000">+50 mil</button>
     </div>
     <div class="monto-ayuda" id="montoAyuda"></div>
+    </div>
     <div id="panel"></div>
   </section>
 </main>
@@ -339,7 +388,7 @@ function b64url(bytes) { return btoa(String.fromCharCode(...bytes)).replace(/\+/
 function mostrar(vista) {
   for (const id of ["vistaCargando", "vistaConfig", "vistaLogin", "vistaRegistro"]) $(id).hidden = id !== vista;
   const reg = vista === "vistaRegistro";
-  $("pie").hidden = !reg; $("mes").hidden = !reg; $("modos").hidden = !reg;
+  $("pie").hidden = !reg || st.modo === "resumen"; $("mes").hidden = !reg; $("modos").hidden = !reg;
   $("btnDeshacer").hidden = !reg || !st.deshacer;
 }
 /** Cuerpo para SUMAR un monto a una celda, conservando el detalle como fórmula. */
@@ -363,7 +412,7 @@ async function iniciarSesion() {
   location.href = AUTH + "/authorize?" + p;
 }
 async function pedirToken(params) {
-  const r = await fetch(AUTH + "/token", {
+  const r = await red(AUTH + "/token", {
     method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({ client_id: ls.get("clientId"), scope: SCOPES, ...params }),
   });
@@ -387,16 +436,24 @@ async function token() {
   if (Date.now() < t.exp) return t.access;
   if (!t.refresh) return null;
   try { await pedirToken({ grant_type: "refresh_token", refresh_token: t.refresh }); }
-  catch { ls.del("token"); return null; }
+  catch (e) { if (e instanceof SinRed) throw e; ls.del("token"); return null; }
   return JSON.parse(ls.get("token")).access;
 }
 
 /* ===================== Microsoft Graph ===================== */
 class SinSesion extends Error {}
+class SinRed extends Error { constructor() { super("No hay conexión a internet."); } }
+/** fetch con límite de tiempo: con mala señal es mejor dejarlo pendiente que esperar para siempre. */
+async function red(url, opciones = {}) {
+  const c = new AbortController(), t = setTimeout(() => c.abort(), 25000);
+  try { return await fetch(url, { ...opciones, signal: c.signal }); }
+  catch { throw new SinRed(); }
+  finally { clearTimeout(t); }
+}
 async function graph(ruta, opciones = {}, intento = 0) {
   const tk = await token();
-  if (!tk) throw new SinSesion();
-  const r = await fetch(GRAPH + ruta, {
+  if (!tk) throw navigator.onLine === false ? new SinRed() : new SinSesion();
+  const r = await red(GRAPH + ruta, {
     ...opciones,
     headers: { Authorization: "Bearer " + tk, "Content-Type": "application/json", ...(opciones.headers || {}) },
   });
@@ -421,7 +478,7 @@ const apiReal = {
     try {
       return await graph("/me/drive/root:/" + enc + "?$select=id,name");
     } catch (e) {
-      if (e instanceof SinSesion) throw e;
+      if (e instanceof SinSesion || e instanceof SinRed) throw e;
       throw new Error("No encontré el archivo:\n" + ruta + "\nRevísalo en Ajustes (⚙︎).");
     }
   },
@@ -495,14 +552,24 @@ function crearDemo() {
   };
   recalcular();
   const copia = (m) => m.map((f) => f.slice());
+  const NOM = ["Enero","Feb","Marzo","Abril","Mayo","Junio","Julio","Agosto","Sept","Oct","Nov","Dic"], hoy = new Date();
+  // Meses anteriores de ejemplo: los mismos conceptos con otras cantidades
+  const pasados = {};
+  for (let m = 0; m < hoy.getMonth(); m++) {
+    const f = (r, c) => 0.75 + ((m * 7 + r * 3 + c) % 10) / 18;
+    pasados["m" + m] = V.map((fila, r) => fila.map((v, c) => (typeof v !== "number" || !v ? v : r < 13 ? Math.round(v * (0.95 + (m % 4) / 25)) : c === 3 || c === 8 ? Math.round(v * f(r, c) / 100) * 100 : v)));
+  }
   return {
     async archivo() { return { id: "demo", name: "Demo.xlsx" }; },
     async hojas() {
-      const d = new Date(), nom = ["Enero","Feb","Marzo","Abril","Mayo","Junio","Julio","Agosto","Sept","Oct","Nov","Dic"];
-      return [{ id: "h1", name: nom[d.getMonth()] + d.getFullYear(), position: 0 }];
+      return NOM.slice(0, hoy.getMonth() + 1).map((n, m) => ({ id: m === hoy.getMonth() ? "h1" : "m" + m, name: n + hoy.getFullYear(), position: m }));
     },
-    async leer() { await new Promise((r) => setTimeout(r, 150)); return { values: copia(V), formulas: copia(F) }; },
-    async escribir(_i, _h, dir, cuerpo) {
+    async leer(_i, h) {
+      await new Promise((r) => setTimeout(r, 150));
+      return pasados[h] ? { values: copia(pasados[h]), formulas: copia(pasados[h]) } : { values: copia(V), formulas: copia(F) };
+    },
+    async escribir(_i, h, dir, cuerpo) {
+      if (pasados[h]) throw new Error("En la demo solo se puede escribir en el mes actual.");
       const [r, c] = rc(dir);
       const v = (cuerpo.formulas || cuerpo.values)[0][0];
       F[r][c] = v; V[r][c] = typeof v === "string" && v.startsWith("=") ? 0 : v; recalcular(); return {};
@@ -546,7 +613,16 @@ function analizarGastos(values, formulas) {
 /** Clave para reconocer conceptos iguales aunque cambien tildes, mayúsculas o espacios ("4x1000" = "4 x 1000"). */
 function clave(s) { const n = norm(s); return n.replace(/[^a-z0-9]/g, "") || n; }
 /** Cuántos pagos hay sumados en una celda: "=100+50" son 2. */
-function contarPagos(f) { return typeof f === "string" && /^=[\d.]+(\+[\d.]+)+$/.test(f) ? f.split("+").length : 1; }
+function contarPagos(f) { return Math.max(1, partes(f)?.length || 1); }
+/** Pagos de una celda: "=100+50" → [100, 50]. null si es otra clase de fórmula (no se toca desde la app). */
+function partes(f) {
+  if (f === "" || f == null) return [];
+  if (typeof f === "number") return f ? [f] : [];
+  const s = String(f).replace(/\s/g, "");
+  return /^=[+-]?\d+(\.\d+)?([+-]\d+(\.\d+)?)*$/.test(s) ? s.slice(1).match(/[+-]?\d+(\.\d+)?/g).map(Number) : null;
+}
+function unirPartes(p) { return !p.length ? "" : p.length === 1 ? p[0] : "=" + p.map((n, i) => (i && n >= 0 ? "+" : "") + n).join(""); }
+function cuerpoValor(v) { return typeof v === "string" && v.startsWith("=") ? { formulas: [[v]] } : { values: [[v]] }; }
 /** Junta las filas hormiga con el mismo concepto. Lo nuevo se suma en la primera fila del grupo. */
 function agruparHormiga(cat) {
   const grupos = new Map();
@@ -623,19 +699,59 @@ const GRUPOS = {
 const todosIngresos = () => ["previsto", "sueldos", "extras", "otros"].flatMap((g) => st.ing[g]);
 
 /* ===================== Estado y pantalla ===================== */
-const st = { itemId: null, hojas: [], hojaId: null, modo: "gasto", cats: [], ing: null, act: null, catIdx: 0, catAbierta: false, sel: null,
-  selIng: null, op: "sumar", deshacer: null, ocupado: false };
+const st = { itemId: null, itemBase: null, anio: null, hojas: [], hojaId: null, modo: "gasto", cats: [], ing: null, act: null, catIdx: 0, catAbierta: false,
+  sel: null, verPagos: false, editPago: null, selIng: null, op: "sumar", deshacer: null, ocupado: false, sinRed: false, cola: [], uso: {}, frec: [],
+  anual: {}, anualListo: 0, cargandoAnio: false, fallosAnio: 0 };
 
-async function cargarHoja() {
-  const g = await api.leer(st.itemId, st.hojaId);
-  st.formulas = g.formulas;
-  st.cats = analizarGastos(g.values, g.formulas);
-  st.ing = analizarIngresos(g.values, g.formulas);
-  st.act = analizarActualizacion(g.values);
-  if (!st.cats.length) throw new Error("No encontré tablas de presupuesto en esta hoja.");
+function interpretar(values, formulas, copia = false) {
+  const h = { formulas, cats: analizarGastos(values, formulas), ing: analizarIngresos(values, formulas), act: analizarActualizacion(values), copia };
+  if (!h.cats.length) throw new Error("No encontré tablas de presupuesto en esta hoja.");
+  return h;
+}
+async function leerHoja(itemId, hojaId) {
+  const g = await api.leer(itemId, hojaId);
+  guardarCopia(itemId, hojaId, g.values, g.formulas);
+  return interpretar(g.values, g.formulas);
+}
+/** Sin internet usa la última copia guardada en el iPhone. */
+async function leerHojaOCopia(itemId, hojaId) {
+  try { return await leerHoja(itemId, hojaId); }
+  catch (e) {
+    if (!(e instanceof SinRed)) throw e;
+    const c = leerCopia(itemId, hojaId);
+    if (!c) throw new Error("No hay internet y ese mes todavía no está guardado en el iPhone.");
+    return c;
+  }
+}
+const claveCopia = (itemId, hojaId) => "hoja." + itemId + "|" + hojaId;
+function guardarCopia(itemId, hojaId, V, F) {
+  if (DEMO || itemId !== st.itemBase) return;
+  const x = [];
+  V.forEach((fila, r) => fila.forEach((v, c) => { const f = F[r][c]; if (v !== "" || f !== "") x.push(f === v ? [r, c, v] : [r, c, v, f]); }));
+  try { ls.set(claveCopia(itemId, hojaId), JSON.stringify(x)); } catch { /* sin espacio: solo se pierde la copia */ }
+}
+function leerCopia(itemId, hojaId) {
+  const t = DEMO ? null : ls.get(claveCopia(itemId, hojaId));
+  if (!t) return null;
+  const nueva = () => Array.from({ length: 300 }, () => Array(26).fill(""));
+  const V = nueva(), F = nueva();
+  for (const [r, c, v, f = v] of JSON.parse(t)) { V[r][c] = v; F[r][c] = f; }
+  return interpretar(V, F, true);
+}
+/** Borra las copias de otros archivos (o todas, si no se indica cuál conservar). */
+function limpiarCopias(conservar) {
+  for (const k of Object.keys(localStorage))
+    if (k.startsWith("gastos.hoja.") && !(conservar && k.startsWith("gastos.hoja." + conservar + "|"))) localStorage.removeItem(k);
+}
+
+async function cargarHoja(hojaId = st.hojaId) {
+  const h = await leerHojaOCopia(st.itemId, hojaId);
+  st.hojaId = hojaId; st.formulas = h.formulas; st.cats = h.cats; st.ing = h.ing; st.act = h.act; st.sinRed = h.copia;
+  st.anual[hojaId] = resumirMes(h);
   if (st.catIdx >= st.cats.length) st.catIdx = 0;
 }
 
+function mesDe(nombre) { const n = norm(nombre); return MESES.findIndex((p) => n.startsWith(p)); }
 function hojaDelMes(hojas) {
   const d = new Date(), pref = MESES[d.getMonth()], anio = String(d.getFullYear());
   return hojas.find((h) => { const n = norm(h.name); return n.startsWith(pref) && n.endsWith(anio); });
@@ -662,19 +778,95 @@ function htmlActualizado() {
 }
 
 function pintar() {
+  const resumen = st.modo === "resumen", hoy = new Date().getFullYear();
   $("btnDeshacer").hidden = !st.deshacer;
   $("hero").innerHTML = htmlHero();
-  $("mes").innerHTML = st.hojas.map((h) => `<option value="${esc(h.id)}"${h.id === st.hojaId ? " selected" : ""}>${esc(h.name.trim())}</option>`).join("");
+  $("mes").innerHTML = st.hojas.map((h) => `<option value="${esc(h.id)}"${h.id === st.hojaId ? " selected" : ""}>${esc(h.name.trim())}</option>`).join("") +
+    (DEMO ? "" : `<option value="anio:${st.anio === hoy ? hoy - 1 : hoy}">Ver ${st.anio === hoy ? hoy - 1 : hoy}…</option>`);
   for (const b of $("modos").querySelectorAll("button")) b.setAttribute("aria-pressed", b.dataset.modo === st.modo);
-  $("panel").innerHTML = st.modo === "gasto" ? htmlGastos() : htmlIngresos();
+  $("entrada").hidden = resumen;
+  if (!$("vistaRegistro").hidden) $("pie").hidden = resumen;
+  $("panel").innerHTML = resumen ? htmlResumen() : st.modo === "gasto" ? htmlGastos() : htmlIngresos();
+  pintarAvisos();
   actualizarBoton();
+}
+
+/** Franja con el estado sin internet y los registros que aún no llegaron al Excel. */
+function pintarAvisos() {
+  let h = "";
+  if (st.sinRed) h += `<div class="card banda">📴 <strong>Sin internet.</strong> Ves los últimos datos guardados; puedes seguir registrando.</div>`;
+  if (st.cola.length && !st.ocupado) {
+    h += `<div class="card banda"><strong>${st.cola.length === 1 ? "1 registro pendiente" : st.cola.length + " registros pendientes"} de enviar</strong>
+      <small>Todavía no están en tu Excel ni en los totales.</small>` +
+      st.cola.map((o) => `<div class="fila"><span>${pesos(o.monto)} → ${esc(o.destino)}<small>${esc(o.hoja)} · ${fechaTexto(new Date(o.cuando))}, ${horaTexto(new Date(o.cuando))}${o.error ? "<br>⚠️ " + esc(o.error) : ""}</small></span>
+        <button class="icon-btn" data-quitar="${o.id}" aria-label="Quitar este pendiente">✕</button></div>`).join("") +
+      `<button class="enlace" id="enviarYa">Enviar ahora</button></div>`;
+  }
+  $("avisos").innerHTML = h;
+}
+
+/** Barra de avance: normal, amarilla desde el 80 % y roja al pasarse (siempre con texto). */
+function htmlAvance(real, prev) {
+  if (!(prev > 0)) return "";
+  const p = real / prev, cerca = p >= 0.8 && p < 1;
+  const txt = p > 1 ? `⚠️ Te pasaste ${pesos(real - prev)}` : cerca ? `⚠️ Vas en el ${Math.floor(p * 100)} %, te quedan ${pesos(prev - real)}` : p === 1 ? "Completo" : real ? `Te quedan ${pesos(prev - real)}` : "";
+  return `<div class="barra"><i class="${p > 1 ? "pasado" : cerca ? "cerca" : ""}" style="width:${Math.max(0, Math.min(100, p * 100))}%"></i></div>${txt ? `<div class="avance">${txt}</div>` : ""}`;
+}
+
+/** Lo que más se registra: pagos repetidos en la hoja + lo guardado desde la app. */
+function calcularFrecuentes() {
+  const m = new Map();
+  const sumar = (ci, label, row, n) => {
+    if (!label || label === "0" || label === "Sin concepto") return;
+    const k = ci + "|" + clave(label), x = m.get(k) || { ci, label, row, n: 0 };
+    x.n += n; m.set(k, x);
+  };
+  st.cats.forEach((c, ci) => {
+    if (c.hormiga) for (const g of agruparHormiga(c)) { if (g.veces > 1) sumar(ci, g.label, g.primera.row, g.veces); }
+    else for (const i of c.items) { const n = contarPagos(i.formula); if (n > 1) sumar(ci, i.label, i.row, n); }
+  });
+  for (const u of Object.values(st.uso)) {
+    const ci = st.cats.findIndex((c) => c.titulo === u.cat); if (ci < 0) continue;
+    const c = st.cats[ci], it = c.items.find((i) => i.label && clave(i.label) === clave(u.label));
+    if (it || c.hormiga) sumar(ci, it?.label || u.label, it ? it.row : -1, u.n * 2);
+  }
+  return [...m.values()].sort((a, b) => b.n - a.n).slice(0, 5);
+}
+function registrarUso(o) {
+  if (o.tipo !== "gasto") return;
+  const k = o.cat.titulo + "|" + clave(o.destino);
+  st.uso[k] = { cat: o.cat.titulo, label: o.destino, n: (st.uso[k]?.n || 0) + 1 };
+  if (!DEMO) try { ls.set("uso", JSON.stringify(st.uso)); } catch { /* no es grave */ }
+}
+function htmlFrecuentes() {
+  st.frec = calcularFrecuentes();
+  if (!st.frec.length) return "";
+  return `<div class="frec-tit">Frecuentes</div><div class="chips frec">` + st.frec.map((f, i) => {
+    const c = st.cats[f.ci], sel = st.sel?.headerRow === c.headerRow && clave(st.sel.label) === clave(f.label);
+    return `<button class="chip" data-frec="${i}" aria-pressed="${sel}">${icono(c.titulo)} ${esc(f.label)}</button>`;
+  }).join("") + `</div>`;
+}
+
+/** Pagos sumados en el concepto elegido, para corregir o borrar uno solo. */
+function htmlPagos(items) {
+  const ps = items.flatMap((i) => { const p = partes(i.formula); return p ? p.map((v, idx) => ({ row: i.row, idx, v })) : [{ row: i.row, idx: -1, v: i.real }]; });
+  if (!ps.length) return "";
+  let h = `<div class="pagos"><button class="enlace" id="verPagos" aria-expanded="${st.verPagos}">${st.verPagos ? "Ocultar pagos" : ps.length === 1 ? "Ver o corregir el pago" : `Ver o corregir los ${ps.length} pagos`}</button>`;
+  if (st.verPagos) h += ps.map((p, n) => {
+    const id = p.row + ":" + p.idx;
+    if (p.idx < 0) return `<div class="pago"><span>Fórmula: corrígela en Excel</span><strong>${pesos(p.v)}</strong></div>`;
+    if (st.editPago === id) return `<div class="pago"><input id="pagoMonto" inputmode="decimal" autocomplete="off" aria-label="Valor corregido" value="${String(p.v).replace(".", ",")}">
+      <button class="enlace" data-pago-ok="${id}">Guardar</button><button class="enlace neg" data-pago-borrar="${id}">Borrar</button></div>`;
+    return `<div class="pago"><span>Pago ${n + 1}</span><strong>${pesos(p.v)}</strong><button class="enlace" data-pago="${id}" aria-label="Corregir pago ${n + 1}">Corregir</button></div>`;
+  }).join("");
+  return h + `</div>`;
 }
 
 function htmlGastos() {
   const cat = st.cats[st.catIdx];
   const cifra = (c) => pesos(c.real) + (c.prev ? " / " + pesos(c.prev) : "");
   const chev = `<svg class="chev" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8l5 5 5-5"/></svg>`;
-  let html = `<div class="desplegable" data-abierto="${st.catAbierta}">
+  let html = (st.catAbierta ? "" : htmlFrecuentes()) + `<div class="desplegable" data-abierto="${st.catAbierta}">
     <button class="desp-boton" id="despBoton" aria-expanded="${st.catAbierta}" aria-haspopup="listbox">
       <span class="desp-icono">${icono(cat.titulo)}</span>
       <span class="desp-txt"><small>Categoría</small><strong>${esc(cat.nombre)}</strong></span>
@@ -696,13 +888,12 @@ function htmlGastos() {
     const items = cat.items.filter((i) => i.label && i.label !== "0");
     html += `<div class="resumen-cat"><span>Real ${pesos(cat.real)}</span><span>${cat.prev ? "Previsto " + pesos(cat.prev) : ""}</span></div>`;
     html += `<div class="lista">` + (items.length ? items.map((i) => {
-      const pct = i.prev > 0 ? Math.min(100, (i.real / i.prev) * 100) : 0;
       const sel = st.sel && st.sel.row === i.row && st.sel.headerRow === cat.headerRow;
       return `<button class="item" data-row="${i.row}" aria-pressed="${!!sel}">
         <div class="fila"><span class="nombre">${esc(i.label)}</span>
         <span class="cifras">${pesos(i.real)}${i.prev ? " / " + pesos(i.prev) : ""}</span></div>
-        ${i.prev > 0 ? `<div class="barra"><i class="${i.real > i.prev ? "pasado" : ""}" style="width:${pct}%"></i></div>` : ""}
-      </button>`;
+        ${htmlAvance(i.real, i.prev)}
+      </button>${sel ? htmlPagos([i]) : ""}`;
     }).join("") : `<p class="muted">Esta categoría no tiene conceptos en Excel.</p>`) + `</div>`;
   }
   return html;
@@ -717,7 +908,8 @@ function htmlListaHormiga(cat, texto) {
     const sel = st.sel?.headerRow === cat.headerRow ? clave(st.sel.label) === g.clave : q === g.clave;
     return `<button class="item" data-row="${g.primera.row}" aria-pressed="${sel}"><div class="fila">
       <span class="nombre">${esc(g.label)}${g.veces > 1 ? ` <span class="veces">${g.veces} veces</span>` : ""}</span>
-      <span class="cifras">${pesos(g.total)}</span></div></button>`;
+      <span class="cifras">${pesos(g.total)}</span></div></button>` +
+      (sel && st.sel ? htmlPagos(cat.items.filter((i) => i.label && clave(i.label) === g.clave)) : "");
   }).join("");
 }
 /** Concepto hormiga elegido o escrito, y el grupo existente al que se sumaría (si lo hay). */
@@ -762,6 +954,144 @@ function htmlOpciones(i) {
   return h;
 }
 
+/* ===================== Resumen: gráficos y consejos ===================== */
+const MES3 = ["Ene","Feb","Mar","Abr","May","Jun","Jul","Ago","Sep","Oct","Nov","Dic"];
+const suma = (l, f) => l.reduce((a, x) => a + f(x), 0);
+/** Cifras de un mes. El saldo anterior y lo sacado del ahorro no cuentan como ingreso; el ahorro no cuenta como gasto. */
+function resumirMes({ cats, ing }) {
+  const ahorro = suma(cats.filter((c) => c.nombre === "Ahorros"), (c) => c.real);
+  const horm = cats.find((c) => c.hormiga), de = (f) => suma((horm?.items || []).filter((i) => i.label && f(i.label)), (i) => i.real);
+  return {
+    ingresos: suma(ing.sueldos, (i) => i.value) + suma(ing.extras.filter((i) => !norm(i.label).includes("ahorro")), (i) => i.value),
+    ahorro, gasto: suma(cats, (c) => c.real) - ahorro, saldo: ing.saldoReal,
+    cats: cats.filter((c) => c.nombre !== "Ahorros").map((c) => ({ nombre: c.nombre, titulo: c.titulo, hormiga: c.hormiga, prev: c.prev, real: c.real })),
+    sinPrev: cats.filter((c) => !c.hormiga && c.nombre !== "Ahorros").flatMap((c) => c.items.filter((i) => i.label && i.real > 0 && !i.prev).map((i) => ({ label: i.label, real: i.real }))),
+    perdido: de((l) => /no se que fue|perdi la cuenta/.test(norm(l))), cuatro: de((l) => clave(l).startsWith("4x1000")),
+  };
+}
+function mesesConDatos() {
+  return st.hojas.map((h) => ({ id: h.id, m: mesDe(h.name), ...st.anual[h.id] })).filter((x) => x.m >= 0 && (x.ingresos || x.gasto || x.ahorro)).sort((a, b) => a.m - b.m);
+}
+async function cargarAnio() {
+  if (st.cargandoAnio || Date.now() - st.anualListo < 3e5) return;
+  const hoy = new Date(), itemId = st.itemId;
+  const lista = st.hojas.filter((h) => { const m = mesDe(h.name); return m >= 0 && h.id !== st.hojaId && (st.anio < hoy.getFullYear() || m <= hoy.getMonth()); });
+  let fallos = 0, sesion = null;
+  st.cargandoAnio = true;
+  const obrero = async () => {
+    while (lista.length) {
+      const h = lista.shift();
+      try { const d = await leerHojaOCopia(itemId, h.id); if (itemId === st.itemId) st.anual[h.id] = resumirMes(d); }
+      catch (e) { fallos++; if (e instanceof SinSesion) { sesion = e; lista.length = 0; } }
+    }
+  };
+  await Promise.all([obrero(), obrero(), obrero()]);
+  st.cargandoAnio = false;
+  if (itemId !== st.itemId) return;
+  st.fallosAnio = fallos; st.anualListo = fallos ? 0 : Date.now();
+  if (st.modo === "resumen") sesion ? manejarError(sesion) : pintar();
+}
+const pc = (x) => Math.round(x * 100) + " %";
+
+function consejos(a, previos, anio) {
+  const l = [], poner = (peso, ico, t, d) => l.push({ peso, ico, t, d });
+  const bal = a.ingresos - a.gasto - a.ahorro, horm = a.cats.find((c) => c.hormiga)?.real || 0;
+  if (a.ingresos > 0 && bal < 0) poner(9e12, "🔴", `Salió ${pesos(-bal)} más de lo que entró`, a.saldo >= 0
+    ? "Lo cubriste con el saldo que traías o con ahorros. Si se repite varios meses, ese colchón se acaba."
+    : "Además tu saldo real está en rojo. Revisa qué pagos se pueden mover o reducir.");
+  for (const c of a.cats.filter((c) => !c.hormiga && c.prev > 0 && c.real > c.prev * 1.05 && c.real - c.prev >= 20000).sort((x, y) => (y.real - y.prev) - (x.real - x.prev)).slice(0, 2))
+    poner(c.real - c.prev, "🎯", `${c.nombre}: te pasaste ${pesos(c.real - c.prev)}`, `Habías previsto ${pesos(c.prev)}. Si es normal que cueste más, sube lo previsto; si no, ponle un tope.`);
+  if (a.ingresos > 0 && horm / a.ingresos >= 0.08) poner(horm, "🐜", `Los gastos hormiga son el ${pc(horm / a.ingresos)} de tus ingresos`,
+    `Suman ${pesos(horm)}. Bajarlos un 20 % te dejaría ${pesos(horm * 0.2)} libres este mes.`);
+  const base = previos.slice(-3);
+  if (base.length >= 2) {
+    const alza = a.cats.filter((c) => !c.hormiga && !l.some((x) => x.t.startsWith(c.nombre + ":"))).map((c) => ({ c, prom: suma(base, (b) => b.cats.find((x) => x.titulo === c.titulo)?.real || 0) / base.length }))
+      .filter((x) => x.prom > 0 && x.c.real > x.prom * 1.3 && x.c.real - x.prom > 100000).sort((x, y) => (y.c.real - y.prom) - (x.c.real - x.prom))[0];
+    if (alza) poner((alza.c.real - alza.prom) * 0.9, "📈", `${alza.c.nombre} subió ${pc(alza.c.real / alza.prom - 1)}`, `Llevas ${pesos(alza.c.real)}; el promedio de los ${base.length} meses anteriores fue ${pesos(alza.prom)}.`);
+  }
+  const deuda = a.cats.find((c) => norm(c.titulo).startsWith("prestamo"))?.real || 0;
+  if (a.ingresos > 0 && deuda / a.ingresos > 0.3) poner(deuda, "💳", `Los préstamos se llevan el ${pc(deuda / a.ingresos)} de tus ingresos`,
+    "Como referencia general se suele buscar menos del 30 %. Mejor no sumar cuotas nuevas hasta terminar alguna.");
+  const sp = suma(a.sinPrev, (i) => i.real);
+  if (sp > 200000) poner(sp * 0.5, "📝", `${pesos(sp)} en conceptos sin valor previsto`,
+    `Los mayores: ${a.sinPrev.slice().sort((x, y) => y.real - x.real).slice(0, 3).map((i) => i.label).join(", ")}. Ponles un previsto para que la app te avise a tiempo.`);
+  const perdido = suma(anio, (m) => m.perdido);
+  if (perdido > 100000) poner(perdido * 0.4, "❓", `“No sé qué fue” suma ${pesos(perdido)} en ${anio.length === 1 ? "el mes" : anio.length + " meses"}`, "Anotar el gasto apenas pagas, con un botón de Frecuentes, es lo que más lo reduce.");
+  const cuatro = suma(anio, (m) => m.cuatro);
+  if (cuatro > 30000) poner(cuatro, "🏦", `4 x 1000: ${pesos(cuatro)} en lo registrado`, "Pregunta en tu banco si ya tienes una cuenta marcada como exenta y paga desde ella.");
+  if (a.ingresos > 0) {
+    const t = a.ahorro / a.ingresos;
+    if (t >= 0.1) poner(1, "✅", `Ahorraste el ${pc(t)} de lo que entró`, `Son ${pesos(a.ahorro)}. Separarlo apenas recibes el sueldo ayuda a mantenerlo.`);
+    else poner(a.ingresos * 0.1 - a.ahorro, "🐷", a.ahorro ? `Ahorraste solo el ${pc(t)} de lo que entró` : "Este mes no hay ahorro registrado", `Como primera meta, el 10 % serían ${pesos(a.ingresos * 0.1)}. Separarlo al recibir el sueldo es más fácil que al final del mes.`);
+  }
+  // El del ahorro (el último que se agrega) siempre se muestra
+  const fijo = a.ingresos > 0 ? [l.pop()] : [];
+  return [...l.sort((x, y) => y.peso - x.peso).slice(0, 5), ...fijo];
+}
+
+function etiquetaEje(v) { return v === 0 ? "0" : v >= 1e6 ? String(v / 1e6).replace(".", ",") + " M" : v / 1e3 + " mil"; }
+function htmlLectura(series, x) {
+  return `<b>${MES3[x.m]}</b>` + series.map((s) => `<span>${series.length > 1 ? `<i style="background:${s.color}"></i>` : ""}${s.nombre} <strong>${pesos(x[s.k])}</strong></span>`).join("");
+}
+/** Columnas por mes. Tocar un mes muestra sus cifras debajo del título. */
+function htmlColumnas(id, titulo, meses, series) {
+  const W = 320, H = 176, L = 36, B = 20, T = 8, alto = H - B - T, n = Math.max(6, meses.length), slot = (W - L) / n;
+  const max = Math.max(1, ...meses.flatMap((x) => series.map((s) => x[s.k])));
+  const pot = 10 ** Math.floor(Math.log10(max / 3)), paso = [1, 2, 2.5, 5, 10].map((k) => k * pot).find((p) => p * 4 >= max), tope = Math.ceil(max / paso) * paso;
+  const an = Math.min(14, (slot - 6 - 2 * (series.length - 1)) / series.length), y = (v) => T + alto - (v / tope) * alto;
+  const act = meses.find((x) => x.id === st.hojaId) || meses[meses.length - 1];
+  let g = "";
+  for (let v = 0; v <= tope + 1; v += paso) g += `<line x1="${L}" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="var(--reja)"/><text x="${L - 6}" y="${y(v) + 3.5}" text-anchor="end">${etiquetaEje(v)}</text>`;
+  meses.forEach((x, i) => {
+    const x0 = L + i * slot, ancho = series.length * an + (series.length - 1) * 2;
+    g += `<g class="col" role="button" tabindex="0" data-graf="${id}" data-m="${i}" data-activa="${x === act ? 1 : 0}" aria-label="${esc(MES3[x.m] + ": " + series.map((s) => s.nombre + " " + pesos(x[s.k])).join(", "))}">
+      <rect class="fondo" x="${x0}" y="${T}" width="${slot}" height="${alto + B}" rx="6"/>`;
+    series.forEach((s, j) => {
+      const h = Math.max(0, (x[s.k] / tope) * alto); if (h < 0.5) return;
+      const r = Math.min(4, h, an / 2), a = x0 + (slot - ancho) / 2 + j * (an + 2), b = T + alto;
+      g += `<path fill="${s.color}" d="M${a} ${b}V${b - h + r}Q${a} ${b - h} ${a + r} ${b - h}H${a + an - r}Q${a + an} ${b - h} ${a + an} ${b - h + r}V${b}Z"/>`;
+    });
+    g += `<text x="${x0 + slot / 2}" y="${H - 5}" text-anchor="middle">${MES3[x.m]}</text></g>`;
+  });
+  return `<div class="card graf"><h4>${titulo}</h4><div class="lectura" id="lec-${id}" aria-live="polite">${htmlLectura(series, act)}</div><svg viewBox="0 0 ${W} ${H}" role="group" aria-label="${titulo}">${g}</svg></div>`;
+}
+const SERIES = {
+  flujo: [{ k: "ingresos", nombre: "Ingresos", color: "var(--s1)" }, { k: "gasto", nombre: "Gastos", color: "var(--s2)" }],
+  ahorro: [{ k: "ahorro", nombre: "Ahorro", color: "var(--s3)" }],
+};
+
+function htmlResumen() {
+  const meses = mesesConDatos(), a = st.anual[st.hojaId], yo = mesDe(st.hojas.find((h) => h.id === st.hojaId)?.name || "");
+  const estado = st.cargandoAnio ? `<p class="muted" style="margin:12px 4px 0">Leyendo los otros meses…</p>`
+    : st.fallosAnio ? `<p class="muted" style="margin:12px 4px 0">⚠️ No pude leer ${st.fallosAnio === 1 ? "1 mes" : st.fallosAnio + " meses"}; los gráficos están incompletos.</p>` : "";
+  if (!a || !meses.some((x) => x.id === st.hojaId)) return estado + `<div class="card graf"><p style="margin:0">Este mes todavía no tiene ingresos ni gastos. Registra algo o elige otro mes arriba.</p></div>`;
+  const previos = meses.filter((x) => x.m < yo), ant = previos[previos.length - 1];
+  const bal = a.ingresos - a.gasto - a.ahorro;
+  const kpi = (t, v, k) => `<div class="kpi"><span>${t}</span><strong class="${v < 0 ? "neg" : ""}">${pesos(v)}</strong>${ant ? `<em>${MES3[ant.m]}: ${pesos(k(ant))}</em>` : ""}</div>`;
+  let h = `<div class="kpis">${kpi("Ingresos del mes", a.ingresos, (x) => x.ingresos)}${kpi("Gastos", a.gasto, (x) => x.gasto)}
+    ${kpi("Ahorro", a.ahorro, (x) => x.ahorro)}${kpi("Entró menos salió", bal, (x) => x.ingresos - x.gasto - x.ahorro)}</div>${estado}`;
+  const cs = consejos(a, previos, meses.filter((x) => x.m <= yo));
+  h += `<div class="card graf"><h4>Qué mejorar</h4>` + cs.map((c) => `<div class="consejo"><span aria-hidden="true">${c.ico}</span><div><strong>${esc(c.t)}</strong><p>${esc(c.d)}</p></div></div>`).join("") +
+    `<p class="muted" style="margin:8px 0 0;font-size:12.5px">Observaciones automáticas según tu Excel; no son asesoría financiera.</p></div>`;
+  h += htmlColumnas("flujo", "Ingresos y gastos por mes", meses, SERIES.flujo);
+  const cats = a.cats.filter((c) => c.real > 0).sort((x, y) => y.real - x.real), max = cats[0]?.real || 1;
+  h += `<div class="card graf"><h4>En qué se fue el dinero en ${MES3[yo]}</h4>` + cats.map((c) => {
+    const antes = ant?.cats.find((x) => x.titulo === c.titulo)?.real;
+    const sub = [c.prev ? (c.real > c.prev ? `⚠️ ${pesos(c.real - c.prev)} sobre lo previsto` : `Previsto ${pesos(c.prev)}`) : "", ant ? `${MES3[ant.m]}: ${pesos(antes || 0)}` : ""].filter(Boolean).join(" · ");
+    return `<div class="gcat"><div class="fila"><span>${icono(c.titulo)} ${esc(c.nombre)}</span><strong>${pesos(c.real)}</strong></div>
+      <div class="tira" style="width:${(c.real / max) * 100}%"></div><div class="avance">${sub}</div></div>`;
+  }).join("") + `</div>`;
+  if (meses.some((x) => x.ahorro)) h += htmlColumnas("ahorro", "Ahorro por mes", meses, SERIES.ahorro);
+  h += `<details class="card graf"><summary>Ver las cifras en tabla</summary><table class="tabla"><thead><tr><th>Mes</th><th>Ingresos</th><th>Gastos</th><th>Ahorro</th></tr></thead><tbody>` +
+    meses.map((x) => `<tr><th scope="row">${MES3[x.m]}</th><td>${pesos(x.ingresos)}</td><td>${pesos(x.gasto)}</td><td>${pesos(x.ahorro)}</td></tr>`).join("") + `</tbody></table></details>`;
+  return h + `<p class="muted" style="margin:12px 4px 0;font-size:12.5px">“Ingresos” no incluye el saldo del mes anterior ni lo sacado de ahorros. “Gastos” no incluye lo ahorrado.</p>`;
+}
+function leerColumna(el) {
+  const x = mesesConDatos()[+el.dataset.m], id = el.dataset.graf; if (!x) return;
+  $("lec-" + id).innerHTML = htmlLectura(SERIES[id], x);
+  for (const c of el.parentElement.querySelectorAll(".col")) c.dataset.activa = c === el ? 1 : 0;
+}
+
 function destinoActual() {
   if (st.modo === "gasto") {
     const cat = st.cats[st.catIdx];
@@ -804,99 +1134,212 @@ function aviso(texto, { error = false, deshacer = false } = {}) {
   if (deshacer) $("tDeshacer").onclick = () => { t.hidden = true; deshacerUltimo(); };
 }
 
-/* ===================== Guardar / deshacer ===================== */
+/* ===================== Guardar / deshacer =====================
+   Todo registro entra primero en una cola guardada en el dispositivo y sale de ella cuando el Excel lo confirma.
+   Así no se pierde ni se duplica aunque falle internet o se cierre la app a mitad. */
+function guardarCola() { if (!DEMO) ls.set("cola", JSON.stringify(st.cola)); }
+function quitarDeCola(o) { st.cola = st.cola.filter((x) => x !== o); guardarCola(); }
+
+function crearOrden(monto) {
+  const o = { id: Date.now() + "-" + Math.random().toString(36).slice(2, 7), tipo: st.modo, monto, itemId: st.itemId, hojaId: st.hojaId,
+    hoja: st.hojas.find((h) => h.id === st.hojaId)?.name.trim(), cuando: Date.now(), destino: destinoActual() };
+  if (st.modo === "gasto") {
+    const cat = st.cats[st.catIdx];
+    o.cat = { titulo: cat.titulo, headerRow: cat.headerRow };
+    o.row = st.sel?.headerRow === cat.headerRow ? st.sel.row : -1;
+  } else {
+    const it = todosIngresos().find((i) => i.key === st.selIng);
+    Object.assign(o, { key: it.key, label: it.label, op: st.op });
+  }
+  return o;
+}
+
 async function guardar() {
   const monto = parseMonto($("monto").value);
-  if (!(monto > 0)) return;
-  const accion = st.modo === "gasto" ? guardarGasto : guardarIngreso;
+  if (!(monto > 0) || st.ocupado || !destinoActual()) return;
   st.ocupado = true; actualizarBoton();
   try {
-    const { msg, cambios } = await accion(monto);
-    await sellarFecha(cambios);
-    const ultimo = { itemId: st.itemId, hojaId: st.hojaId, hoja: st.hojas.find((h) => h.id === st.hojaId)?.name.trim(),
-      cuando: Date.now(), cambios, texto: msg.split("\n")[0].replace("✅ ", "") };
-    recordarDeshacer(ultimo);
-    await cargarHoja();
-    // Cómo quedó cada celda: al deshacer sirve para comprobar que nadie la cambió después
-    for (const c of cambios) c.despues = valorEn(st.formulas, c.dir);
-    recordarDeshacer(ultimo);
+    const o = crearOrden(monto);
+    st.cola.push(o); guardarCola();
+    const { hechas, corte } = await procesarCola();
+    if (o.error) { const m = o.error; quitarDeCola(o); throw new Error(m); } // no era de internet: se deja el monto escrito
+    registrarUso(o);
+    const mia = hechas.find((h) => h.o === o);
+    if (mia) await cargarHoja();
+    else st.sinRed = corte instanceof SinRed;
     $("monto").value = "";
-    st.sel = null; st.selIng = null;
-    pintar();
-    aviso(msg, { deshacer: true });
+    if ($("concepto")) $("concepto").value = "";
+    st.sel = null; st.selIng = null; st.verPagos = false; st.editPago = null;
+    st.ocupado = false; pintar();
+    if (mia) aviso(mia.msg, { deshacer: true });
+    else if (corte instanceof SinSesion) { mostrar("vistaLogin"); aviso(`📥 ${pesos(monto)} → ${o.destino} quedó guardado en el iPhone.\nInicia sesión y se enviará solo.`); }
+    else aviso(`📥 Sin internet: ${pesos(monto)} → ${o.destino} quedó pendiente.\nSe enviará cuando abras la app con señal.`);
   } catch (e) {
     manejarError(e);
   } finally {
-    st.ocupado = false; actualizarBoton();
+    st.ocupado = false; pintarAvisos(); actualizarBoton();
   }
+}
+
+/** Envía la cola en orden. Se detiene si no hay internet o sesión; los demás errores se anotan en cada registro. */
+async function procesarCola() {
+  const hechas = []; let corte = null, ultimo = null;
+  for (const o of st.cola.filter((x) => !x.error)) {
+    try {
+      const r = await aplicar(o);
+      ultimo = { itemId: o.itemId, hojaId: o.hojaId, hoja: o.hoja, cuando: Date.now(), cambios: r.cambios, texto: r.msg.split("\n")[0].replace("✅ ", "") };
+      recordarDeshacer(ultimo); quitarDeCola(o); hechas.push({ o, ...r });
+    } catch (e) {
+      if (e instanceof SinRed || e instanceof SinSesion) { corte = e; break; }
+      o.error = e.message || String(e); guardarCola();
+    }
+  }
+  if (ultimo) await anotarDespues(ultimo);
+  return { hechas, corte };
+}
+/** Cómo quedó cada celda: al deshacer sirve para comprobar que nadie la cambió después. */
+async function anotarDespues(ultimo) {
+  try {
+    const h = await leerHoja(ultimo.itemId, ultimo.hojaId);
+    for (const c of ultimo.cambios) c.despues = valorEn(h.formulas, c.dir);
+    recordarDeshacer(ultimo);
+  } catch (e) { console.warn("No se pudo releer la hoja", e); }
+}
+
+async function enviarPendientes(manual = false) {
+  if (st.ocupado || !st.itemId) return;
+  if (manual) for (const o of st.cola) delete o.error;
+  if (!st.cola.some((o) => !o.error)) return;
+  st.ocupado = true; actualizarBoton();
+  try {
+    const { hechas, corte } = await procesarCola();
+    const texto = $("concepto")?.value;
+    if (hechas.length) await cargarHoja();
+    st.ocupado = false; pintar();
+    if (texto && $("concepto")) { $("concepto").value = texto; actualizarBoton(); }
+    if (hechas.length) aviso(hechas.length === 1 ? "✅ Se envió el registro pendiente a tu Excel" : `✅ Se enviaron ${hechas.length} registros pendientes a tu Excel`);
+    if (corte instanceof SinSesion) mostrar("vistaLogin");
+    else if (corte && manual) aviso("📴 Sigue sin haber internet. Tus registros siguen guardados.");
+  } catch (e) { manejarError(e); }
+  finally { st.ocupado = false; pintarAvisos(); actualizarBoton(); }
+}
+/** Al volver la señal o reabrir la app. */
+async function reconectar() {
+  if (!st.itemId || st.ocupado || $("vistaRegistro").hidden) return;
+  if (st.sinRed) try { await cargarHoja(); if (!st.sinRed && !$("concepto")?.value && !$("nombreIng")?.value) pintar(); else pintarAvisos(); } catch { return; }
+  await enviarPendientes();
+}
+
+/** ¿El valor que se intentó escribir ya está en la celda? (la señal se cortó después de guardar) */
+function yaAplicado(actual, despues) {
+  const a = String(actual), d = String(despues), f = d.startsWith("=") ? d : "=" + d;
+  return a === d || a === f || a.startsWith(f + "+");
+}
+async function aplicar(o) {
+  const h = await leerHoja(o.itemId, o.hojaId); // siempre se relee: el Excel pudo cambiar
+  const etiqueta = o.etiqueta && String(valorEn(h.formulas, o.etiqueta)) === o.destino ? o.etiqueta : null;
+  const r = o.intento && yaAplicado(valorEn(h.formulas, o.intento.dir), o.intento.despues)
+    ? { msg: `✅ ${pesos(o.monto)} → ${o.destino}`, cambios: [{ dir: o.intento.dir, antes: o.intento.antes }] }
+    : await (o.tipo === "gasto" ? aplicarGasto(o, h) : aplicarIngreso(o, h));
+  if (etiqueta && !r.cambios.some((c) => c.dir === etiqueta)) r.cambios.push({ dir: etiqueta, antes: "" });
+  await sellarFecha(o.itemId, o.hojaId, h.act, r.cambios);
+  return r;
+}
+async function escribirMonto(o, dir, antes, cuerpo) {
+  o.intento = { dir, antes: antes ?? "", despues: (cuerpo.formulas || cuerpo.values)[0][0] }; guardarCola();
+  await api.escribir(o.itemId, o.hojaId, dir, cuerpo);
+  return { dir, antes: antes ?? "" };
+}
+async function escribirEtiqueta(o, dir) {
+  o.etiqueta = dir; guardarCola();
+  await api.escribir(o.itemId, o.hojaId, dir, { values: [[o.destino]] });
+  return { dir, antes: "" };
 }
 
 /** Anota fecha y hora en la hoja. Si falla, el gasto ya está guardado: no se trata como error. */
-async function sellarFecha(cambios) {
-  if (!st.act) return;
+async function sellarFecha(itemId, hojaId, act, cambios) {
+  if (!act) return;
   const d = new Date();
   try {
-    await api.escribir(st.itemId, st.hojaId, st.act.dir, { values: [[`Actualización ${fechaTexto(d)} - ${horaTexto(d)} Hrs`]] });
-    cambios.push({ dir: st.act.dir, antes: st.act.texto, fecha: true });
+    await api.escribir(itemId, hojaId, act.dir, { values: [[`Actualización ${fechaTexto(d)} - ${horaTexto(d)} Hrs`]] });
+    cambios.push({ dir: act.dir, antes: act.texto, fecha: true });
   } catch (e) { console.warn("No se pudo anotar la fecha de actualización", e); }
 }
 
-async function guardarGasto(monto) {
-  const cat0 = st.cats[st.catIdx];
-  const texto = $("concepto")?.value.trim() || "";
-  const sel = st.sel;
-  await cargarHoja(); // releer por si el Excel cambió
-  const cat = st.cats.find((c) => c.headerRow === cat0.headerRow && c.titulo === cat0.titulo);
+async function aplicarGasto(o, h) {
+  const { monto } = o;
+  const cat = h.cats.find((c) => c.headerRow === o.cat.headerRow && c.titulo === o.cat.titulo) || h.cats.find((c) => c.titulo === o.cat.titulo);
   if (!cat) throw new Error("El Excel cambió. Vuelve a elegir la categoría.");
   if (cat.hormiga) {
-    const { nombre: concepto, grupo } = destinoHormiga(cat, sel, texto);
+    const grupo = agruparHormiga(cat).find((g) => g.clave === clave(o.destino));
     if (grupo) {
-      const it = grupo.primera, d = celda(it.row, cat.realCol);
-      await api.escribir(st.itemId, st.hojaId, d, cuerpoSuma(it.formula, monto, it.label));
-      return { msg: `✅ +${pesos(monto)} → ${grupo.label} (gasto hormiga)\nLleva ${pesos(grupo.total + monto)} este mes`,
-        cambios: [{ dir: d, antes: it.formula ?? "" }] };
+      const it = grupo.primera;
+      const cambio = await escribirMonto(o, celda(it.row, cat.realCol), it.formula, cuerpoSuma(it.formula, monto, it.label));
+      return { msg: `✅ +${pesos(monto)} → ${grupo.label} (gasto hormiga)\nLleva ${pesos(grupo.total + monto)} este mes`, cambios: [cambio] };
     }
     const libre = cat.items.find((i) => !i.label && (i.raw === "" || i.raw === 0 || i.raw == null));
     if (!libre) throw new Error("La tabla de gastos hormiga está llena. Agrega filas en Excel.");
-    const dL = celda(libre.row, cat.labelCol), dR = celda(libre.row, cat.realCol);
-    await api.escribir(st.itemId, st.hojaId, dL, { values: [[concepto]] });
-    await api.escribir(st.itemId, st.hojaId, dR, { values: [[monto]] });
-    return { msg: `✅ ${pesos(monto)} → ${concepto} (gasto hormiga)`, cambios: [{ dir: dR, antes: "" }, { dir: dL, antes: "" }] };
+    const etiqueta = await escribirEtiqueta(o, celda(libre.row, cat.labelCol));
+    const cambio = await escribirMonto(o, celda(libre.row, cat.realCol), "", { values: [[monto]] });
+    return { msg: `✅ ${pesos(monto)} → ${o.destino} (gasto hormiga)`, cambios: [cambio, etiqueta] };
   }
-  const it = cat.items.find((i) => sel && i.row === sel.row && i.label === sel.label);
+  const it = cat.items.find((i) => i.row === o.row && i.label === o.destino) || cat.items.find((i) => i.label === o.destino);
   if (!it) throw new Error("El Excel cambió. Vuelve a elegir el concepto.");
-  const d = celda(it.row, cat.realCol);
-  await api.escribir(st.itemId, st.hojaId, d, cuerpoSuma(it.formula, monto, it.label));
-  const real = it.real + monto;
+  const cambio = await escribirMonto(o, celda(it.row, cat.realCol), it.formula, cuerpoSuma(it.formula, monto, it.label));
+  const real = it.real + monto, p = real / it.prev;
   let msg = `✅ ${pesos(monto)} → ${cat.nombre} › ${it.label}\nReal: ${pesos(real)}`;
-  if (it.prev > 0) msg += real <= it.prev ? ` de ${pesos(it.prev)} (te quedan ${pesos(it.prev - real)})` : ` de ${pesos(it.prev)} ⚠️ te pasaste ${pesos(real - it.prev)}`;
-  return { msg, cambios: [{ dir: d, antes: it.formula ?? "" }] };
+  if (it.prev > 0) msg += ` de ${pesos(it.prev)}` + (p > 1 ? ` ⚠️ te pasaste ${pesos(real - it.prev)}` : p === 1 ? " (completo)"
+    : p >= 0.8 ? `\n⚠️ Ya vas en el ${Math.floor(p * 100)} %: te quedan ${pesos(it.prev - real)}` : ` (te quedan ${pesos(it.prev - real)})`);
+  return { msg, cambios: [cambio] };
 }
 
-async function guardarIngreso(monto) {
-  const key = st.selIng, op = st.op;
-  const it0 = todosIngresos().find((i) => i.key === key);
-  const nombreNuevo = it0 && !it0.label ? ($("nombreIng")?.value.trim() || "") : "";
-  await cargarHoja();
-  const it = todosIngresos().find((i) => i.key === key);
-  if (!it || !it0 || it.label !== it0.label) throw new Error("El Excel cambió. Vuelve a elegir el ingreso.");
+async function aplicarIngreso(o, h) {
+  const { monto, op } = o;
+  const it = ["previsto", "sueldos", "extras", "otros"].flatMap((g) => h.ing[g]).find((i) => i.key === o.key);
+  if (!it || (it.label !== o.label && it.label !== o.destino)) throw new Error("El Excel cambió. Vuelve a elegir el ingreso.");
   const cambios = [];
-  let nombre = it.label;
-  if (!it.label && it.labelCol >= 0) {
-    if (!nombreNuevo) throw new Error("Escribe un nombre para el ingreso nuevo.");
-    const dL = celda(it.row, it.labelCol);
-    await api.escribir(st.itemId, st.hojaId, dL, { values: [[nombreNuevo]] });
-    cambios.push({ dir: dL, antes: "" });
-    nombre = nombreNuevo;
-  }
-  const d = celda(it.row, it.valCol);
-  const cuerpo = op === "sumar" ? cuerpoSuma(it.formula, monto, nombre) : { values: [[monto]] };
-  await api.escribir(st.itemId, st.hojaId, d, cuerpo);
-  cambios.push({ dir: d, antes: it.formula ?? "" });
+  if (!it.label && it.labelCol >= 0) cambios.push(await escribirEtiqueta(o, celda(it.row, it.labelCol)));
+  const cuerpo = op === "sumar" ? cuerpoSuma(it.formula, monto, o.destino) : { values: [[monto]] };
+  cambios.push(await escribirMonto(o, celda(it.row, it.valCol), it.formula, cuerpo));
   const nuevo = op === "sumar" ? it.value + monto : monto;
-  const msg = (op === "sumar" ? `✅ +${pesos(monto)} → ${nombre}` : `✅ ${nombre} = ${pesos(monto)}`) +
-    `\n${GRUPOS[it.grupo].titulo}: ${nombre} queda en ${pesos(nuevo)}`;
-  return { msg, cambios };
+  return { cambios, msg: (op === "sumar" ? `✅ +${pesos(monto)} → ${o.destino}` : `✅ ${o.destino} = ${pesos(monto)}`) +
+    `\n${GRUPOS[it.grupo].titulo}: ${o.destino} queda en ${pesos(nuevo)}` };
+}
+
+/** Corrige (o borra, si nuevo es null) un solo pago dentro de una celda. Necesita internet. */
+async function corregirPago(id, nuevo) {
+  if (st.ocupado) return;
+  const [row, idx] = id.split(":").map(Number), cat0 = st.cats[st.catIdx], it0 = cat0.items.find((i) => i.row === row);
+  st.ocupado = true; actualizarBoton();
+  try {
+    const h = await leerHoja(st.itemId, st.hojaId);
+    const cat = h.cats.find((c) => c.headerRow === cat0.headerRow && c.titulo === cat0.titulo), it = cat?.items.find((i) => i.row === row);
+    if (!it || it.label !== it0.label || String(it.formula) !== String(it0.formula)) {
+      await cargarHoja(); st.editPago = null; pintar();
+      throw new Error("Ese concepto cambió en Excel mientras tanto. Ya lo actualicé: revísalo y corrige de nuevo.");
+    }
+    const p = partes(it.formula), viejo = p[idx];
+    if (nuevo === null) p.splice(idx, 1); else p[idx] = nuevo;
+    const d = celda(row, cat.realCol), cambios = [{ dir: d, antes: it.formula ?? "" }];
+    const texto = nuevo === null ? `🗑️ Borrado ${pesos(viejo)} de ${it.label}` : `✏️ ${it.label}: ${pesos(viejo)} → ${pesos(nuevo)}`;
+    const ultimo = { itemId: st.itemId, hojaId: st.hojaId, hoja: st.hojas.find((x) => x.id === st.hojaId)?.name.trim(), cuando: Date.now(), cambios, texto };
+    await api.escribir(st.itemId, st.hojaId, d, cuerpoValor(unirPartes(p)));
+    recordarDeshacer(ultimo);
+    if (cat.hormiga && !p.length) { // fila hormiga vacía: se libera
+      const dL = celda(row, cat.labelCol);
+      await api.escribir(st.itemId, st.hojaId, dL, { values: [[""]] });
+      cambios.push({ dir: dL, antes: valorEn(h.formulas, dL) });
+    }
+    await sellarFecha(st.itemId, st.hojaId, h.act, cambios);
+    await anotarDespues(ultimo);
+    await cargarHoja();
+    st.editPago = null;
+    if (!st.cats[st.catIdx].items.some((i) => i.label && st.sel && clave(i.label) === clave(st.sel.label))) st.sel = null;
+    pintar();
+    aviso(texto, { deshacer: true });
+  } catch (e) {
+    manejarError(e instanceof SinRed ? new Error("Sin internet no se puede corregir un pago. Cuando vuelva la señal, revisa el valor e inténtalo de nuevo.") : e);
+  } finally { st.ocupado = false; actualizarBoton(); }
 }
 
 /** Guarda el último cambio en el dispositivo para poder deshacerlo aunque se cierre la app. */
@@ -923,8 +1366,7 @@ async function deshacerUltimo() {
     }
     for (const c of d.cambios) {
       if (!intacta(c)) continue; // la fecha se editó a mano: se respeta
-      const cuerpo = typeof c.antes === "string" && c.antes.startsWith("=") ? { formulas: [[c.antes]] } : { values: [[c.antes]] };
-      await api.escribir(d.itemId, d.hojaId, c.dir, cuerpo);
+      await api.escribir(d.itemId, d.hojaId, c.dir, cuerpoValor(c.antes));
     }
     recordarDeshacer(null);
     if (d.hojaId === st.hojaId) { await cargarHoja(); st.sel = null; st.selIng = null; }
@@ -940,16 +1382,26 @@ function manejarError(e) {
 }
 
 /* ===================== Arranque ===================== */
-async function abrir() {
+async function abrir(anio = new Date().getFullYear()) {
   mostrar("vistaCargando");
-  const arch = await api.archivo(new Date().getFullYear());
-  st.itemId = arch.id;
-  st.hojas = await api.hojas(st.itemId);
-  const h = hojaDelMes(st.hojas) || st.hojas[st.hojas.length - 1];
-  st.hojaId = h.id;
-  await cargarHoja();
+  const actual = anio === new Date().getFullYear();
+  let base;
+  try {
+    const arch = await api.archivo(anio);
+    base = { anio, itemId: arch.id, hojas: await api.hojas(arch.id) };
+    if (actual && !DEMO) { limpiarCopias(arch.id); ls.set("base", JSON.stringify(base)); }
+  } catch (e) {
+    base = DEMO ? null : JSON.parse(ls.get("base") || "null");
+    if (!(e instanceof SinRed) || base?.anio !== anio) throw e;
+  }
+  if (actual) st.itemBase = base.itemId;
+  const h = hojaDelMes(base.hojas) || base.hojas[base.hojas.length - 1];
+  Object.assign(st, { itemId: base.itemId, anio, hojas: base.hojas, anual: {}, anualListo: 0, fallosAnio: 0, catIdx: 0, sel: null, selIng: null });
+  await cargarHoja(h.id);
   mostrar("vistaRegistro");
   pintar();
+  if (st.modo === "resumen") { cargarAnio(); pintar(); }
+  enviarPendientes();
 }
 
 function abrirAjustes() {
@@ -966,7 +1418,9 @@ async function inicio() {
     if (DEMO) { await abrir(); aviso("Modo demo: datos de ejemplo, no se conecta a tu OneDrive."); return; }
     if (!ls.get("clientId")) { abrirAjustes(); return; }
     await procesarRetorno();
-    if (!(await token())) { mostrar("vistaLogin"); return; }
+    let tk;
+    try { tk = await token(); } catch (e) { if (!(e instanceof SinRed)) throw e; tk = "sin red"; }
+    if (!tk && !(navigator.onLine === false && ls.get("base"))) { mostrar("vistaLogin"); return; }
     await abrir();
   } catch (e) {
     mostrar("vistaLogin");
@@ -974,15 +1428,46 @@ async function inicio() {
   }
 }
 
-try { if (!DEMO) st.deshacer = JSON.parse(ls.get("deshacer") || "null"); } catch { st.deshacer = null; }
+if (!DEMO) for (const [k, vacio] of [["deshacer", null], ["cola", []], ["uso", {}]])
+  try { st[k] = JSON.parse(ls.get(k)) ?? vacio; } catch { st[k] = vacio; }
+if (!DEMO && "serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch((e) => console.warn("Sin modo sin conexión", e));
 
 /* Eventos */
 $("monto").addEventListener("input", actualizarBoton);
 $("modos").addEventListener("click", (e) => {
   const b = e.target.closest("button[data-modo]"); if (!b) return;
-  st.modo = b.dataset.modo; st.sel = null; st.selIng = null; pintar();
+  st.modo = b.dataset.modo; st.sel = null; st.selIng = null;
+  if (st.modo === "resumen") cargarAnio();
+  pintar(); scrollTo(0, 0);
 });
+$("avisos").addEventListener("click", (e) => {
+  if (e.target.closest("#enviarYa")) { enviarPendientes(true); return; }
+  const o = st.cola.find((x) => x.id === e.target.closest("[data-quitar]")?.dataset.quitar);
+  if (o && !st.ocupado && confirm(`¿Quitar este pendiente?\n\n${pesos(o.monto)} → ${o.destino}\nNo se enviará a tu Excel.` +
+    (o.intento ? "\n\nOjo: la señal se cortó justo al guardarlo. Revisa en Excel si alcanzó a quedar." : ""))) { quitarDeCola(o); pintarAvisos(); }
+});
+for (const ev of ["pointerover", "focusin"]) $("panel").addEventListener(ev, (e) => { const c = e.target.closest?.(".col"); if (c) leerColumna(c); });
 $("panel").addEventListener("click", (e) => {
+  const col = e.target.closest(".col"); if (col) { leerColumna(col); return; }
+  if (e.target.closest("#verPagos")) { st.verPagos = !st.verPagos; st.editPago = null; pintar(); return; }
+  const pago = e.target.closest("[data-pago]");
+  if (pago) { st.editPago = pago.dataset.pago; pintar(); $("pagoMonto").focus(); $("pagoMonto").select(); return; }
+  const pOk = e.target.closest("[data-pago-ok]"), pDel = e.target.closest("[data-pago-borrar]");
+  if (pOk) {
+    const v = parseMonto($("pagoMonto").value);
+    if (!(v > 0)) { aviso("❌ Escribe un valor mayor que cero, o toca Borrar.", { error: true }); return; }
+    corregirPago(pOk.dataset.pagoOk, v); return;
+  }
+  if (pDel) { if (confirm("¿Borrar solo este pago? Los demás se quedan como están.")) corregirPago(pDel.dataset.pagoBorrar, null); return; }
+  const fr = e.target.closest("[data-frec]");
+  if (fr) {
+    const f = st.frec[+fr.dataset.frec], ya = fr.getAttribute("aria-pressed") === "true";
+    st.catIdx = f.ci; st.verPagos = false; st.editPago = null;
+    st.sel = ya ? null : { row: f.row, label: f.label, headerRow: st.cats[f.ci].headerRow };
+    pintar();
+    if (!ya && !$("monto").value) $("monto").focus();
+    return;
+  }
   if (e.target.closest("#despBoton")) { st.catAbierta = !st.catAbierta; pintar(); return; }
   const chip = e.target.closest("[data-cat]");
   if (chip) {
@@ -993,6 +1478,7 @@ $("panel").addEventListener("click", (e) => {
   const item = e.target.closest(".item[data-row]");
   if (item) {
     const cat = st.cats[st.catIdx]; const it = cat.items.find((i) => i.row === +item.dataset.row);
+    st.verPagos = false; st.editPago = null;
     const repetido = st.sel?.row === it.row && st.sel.headerRow === cat.headerRow; // tocar de nuevo lo deselecciona
     st.sel = repetido ? null : { row: it.row, label: it.label, headerRow: cat.headerRow }; pintar(); return;
   }
@@ -1020,11 +1506,15 @@ $("panel").addEventListener("input", (e) => {
   actualizarBoton();
 });
 // Al volver a la app días después, recalcula el "hace X días"
-document.addEventListener("visibilitychange", () => { if (!document.hidden && st.ing) $("hero").innerHTML = htmlHero(); });
+document.addEventListener("visibilitychange", () => { if (!document.hidden && st.ing) { $("hero").innerHTML = htmlHero(); reconectar(); } });
+addEventListener("online", reconectar);
 $("guardar").addEventListener("click", guardar);
 $("mes").addEventListener("change", async (e) => {
-  st.hojaId = e.target.value; st.sel = null; st.selIng = null; st.catIdx = 0;
-  try { await cargarHoja(); pintar(); } catch (err) { manejarError(err); }
+  const v = e.target.value;
+  try {
+    if (v.startsWith("anio:")) await abrir(+v.slice(5));
+    else { await cargarHoja(v); st.sel = null; st.selIng = null; st.catIdx = 0; pintar(); if (st.modo === "resumen") cargarAnio(); }
+  } catch (err) { if (!$("vistaCargando").hidden) mostrar("vistaRegistro"); pintar(); manejarError(err); }
 });
 $("btnLogin").addEventListener("click", () => iniciarSesion().catch(manejarError));
 $("btnAjustes").addEventListener("click", abrirAjustes);
@@ -1057,7 +1547,8 @@ $("cfgGuardar").addEventListener("click", () => {
   inicio();
 });
 $("cfgSalir").addEventListener("click", () => {
-  ls.del("token");
+  if (st.cola.length && !confirm("Tienes registros pendientes de enviar. Seguirán guardados y se enviarán al volver a entrar. ¿Cerrar sesión?")) return;
+  ls.del("token"); ls.del("base"); limpiarCopias();
   location.href = AUTH + "/logout?post_logout_redirect_uri=" + encodeURIComponent(redirectUri());
 });
 
